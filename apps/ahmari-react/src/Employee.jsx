@@ -19,6 +19,7 @@ export default function EmployeeApp(){
  const [message,setMessage]=useState('');
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState('');
+ const [productSearch,setProductSearch]=useState('');
 
  useEffect(()=>{let live=true;(async()=>{
   if(!supabaseReady){setMessage('الاتصال بقاعدة البيانات غير جاهز.');setLoading(false);return;}
@@ -71,14 +72,18 @@ export default function EmployeeApp(){
 
  const active=orders.filter(o=>o.status!=='completed');
  const done=orders.filter(o=>o.status==='completed');
+ const matchesOrder=o=>!productSearch.trim()||(o.order_items||[]).some(it=>String(it.product_name||'').toLocaleLowerCase('ar').includes(productSearch.trim().toLocaleLowerCase('ar')));
+ const visibleActive=active.filter(matchesOrder);
+ const visibleDone=done.filter(matchesOrder);
  return <div className="employee-page" dir="rtl">
   <header className="employee-header"><div><h1>تموينات الأحمري</h1><p>مرحباً {staff.name} · رقم الموظف {staff.employee_number||'—'}</p><small>{staff.shift_key==='morning'?'الوردية الصباحية':'الوردية المسائية'} · {String(staff.start_time).slice(0,5)} - {String(staff.end_time).slice(0,5)}</small></div><button className="employee-logout" onClick={logout}><LogOut size={16}/> خروج</button></header>
   <main className="employee-main">
    <div className="employee-toolbar"><div><h2>طلبات ورديتك</h2><small>الطلبات الجديدة المخصصة لك فقط</small></div><button className="employee-refresh" onClick={()=>loadOrders()}><RefreshCw size={16}/> تحديث</button></div>
    {message&&<div className="employee-message">{message}</div>}
    <div className="employee-stats"><div><b>{orders.filter(o=>o.status==='new').length}</b><span>جديدة</span></div><div><b>{orders.filter(o=>o.status==='confirmed').length}</b><span>قيد التجهيز</span></div><div><b>{orders.filter(o=>o.status==='ready').length}</b><span>جاهزة</span></div><div><b>{done.length}</b><span>مكتملة</span></div></div>
-   {!active.length&&<div className="employee-empty">لا توجد طلبات تحتاج إلى إجراء حالياً.</div>}
-   {active.map(o=><article className="employee-order" key={o.id}>
+   <input className="employee-product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث داخل الطلبات باسم المنتج…" aria-label="البحث باسم المنتج في الطلبات" />
+   {!visibleActive.length&&<div className="employee-empty">{productSearch.trim()?'لا توجد طلبات تحتوي على هذا المنتج.':'لا توجد طلبات تحتاج إلى إجراء حالياً.'}</div>}
+   {visibleActive.map(o=><article className="employee-order" key={o.id}>
     <div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div>
     <div className="employee-order-meta"><span>{o.customer_phone}</span><span>{new Date(o.created_at).toLocaleString('ar-SA')}</span></div>
     <div className="employee-status">{statusText[o.status]||o.status}</div>
@@ -89,7 +94,7 @@ export default function EmployeeApp(){
     {o.status==='ready'&&<div className="employee-ready"><p>{o.fulfillment_method==='delivery'?<Truck size={17}/>:<Store size={17}/>} {methodText[o.fulfillment_method]||'حدد طريقة الاستلام'}</p><button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'completed'})}><CheckCircle size={17}/> تأكيد تسليم الطلب للعميل</button></div>}
    </article>)}
    <h2 className="employee-completed-title">الطلبات المكتملة</h2>
-   {done.slice(0,30).map(o=><article className="employee-order employee-order-done" key={o.id}><div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div><span>{o.customer_phone} · {new Date(o.created_at).toLocaleString('ar-SA')}</span><span>{methodText[o.fulfillment_method]||'طريقة الاستلام غير مسجلة'} · مكتمل</span><small>تم تسجيل التسليم {o.delivered_at?new Date(o.delivered_at).toLocaleString('ar-SA'):''}</small></article>)}
+   {visibleDone.slice(0,30).map(o=><article className="employee-order employee-order-done" key={o.id}><div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div><span>{o.customer_phone} · {new Date(o.created_at).toLocaleString('ar-SA')}</span><span>{methodText[o.fulfillment_method]||'طريقة الاستلام غير مسجلة'} · مكتمل</span><small>تم تسجيل التسليم {o.delivered_at?new Date(o.delivered_at).toLocaleString('ar-SA'):''}</small></article>)}
   </main>
  </div>;
 }
