@@ -4,8 +4,8 @@ import { supabase, supabaseReady } from './supabase';
 
 const fallback = [
   ['طماطم','veg',5],['خيار','veg',6],['بصل','veg',4],['بطاطس','veg',4],
-  ['جزر','veg',5],['خس','veg',6],['فلفل رومي','veg',7],['كوسة','veg',5],
-  ['باذنجان','veg',5],['ليمون','veg',6],['نعناع','veg',2],['بقدونس','veg',2],
+  ['جزر','veg',5],['خس','leafy',6],['فلفل رومي','veg',7],['كوسة','veg',5],
+  ['باذنجان','veg',5],['ليمون','veg',6],['نعناع','leafy',2],['بقدونس','leafy',2],
   ['موز','fruit',7],['برتقال','fruit',6],['تفاح أحمر','fruit',9],['تفاح أخضر','fruit',9],
   ['عنب','fruit',12],['مانجو','fruit',10],['فراولة','fruit',14],['بطيخ','fruit',8],
   ['شمام','fruit',7],['كيوي','fruit',11],['كمثرى','fruit',9],['رمان','fruit',10]
@@ -108,10 +108,10 @@ export default function App() {
       <h1><ShoppingBasket/> اطلب من الأحمري</h1>
       <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار.</p>
       {loading&&<p>جارٍ تحميل المنتجات…</p>}
-      {['veg','fruit'].map(cat=><section key={cat}>
-        <h2>{cat==='veg'?'الخضار':'الفواكه'}</h2>
+      {['dates','leafy','veg','fruit'].map(cat=><section key={cat}>
+        <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
         <div className="grid">{products.filter(p=>p.category===cat).map(p=><article key={p.id}>
-          <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{p.category==='veg'?'🥬':'🍎'}</span>}</div>
+          <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{{dates:'🌴',leafy:'🥬',veg:'🥕',fruit:'🍎'}[p.category]||'🥬'}</span>}</div>
           <b>{p.name}</b>
           <span>السعر: {Number(p.price).toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</span>
           {p.sale_type==='piece'?<div className="purchase-field">
