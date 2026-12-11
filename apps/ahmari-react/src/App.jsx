@@ -35,7 +35,7 @@ export default function App() {
       if(!supabaseReady){setNotice('تعذر الاتصال بالخدمة حالياً. حاول مرة أخرى لاحقاً.');setLoading(false);return;}
       const [p,s]=await Promise.all([
         supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).order('name'),
-        supabase.from('staff').select('name,phone,shift_key,start_time,end_time').eq('active',true)
+        supabase.from('staff').select('id,name,phone,shift_key,start_time,end_time').eq('active',true)
       ]);
       if(!live)return;
       if(p.error)setNotice('تعذر تحميل المنتجات: '+p.error.message);
@@ -80,7 +80,7 @@ export default function App() {
     const requestedRedeem=Math.min(orderTotal,Math.max(0,Number(redeemAmount)||0));
     if(requestedRedeem>balance)return setNotice('الرصيد المطلوب أكبر من رصيدك المتاح');
     const {data:o,error:e}=await supabase.from('orders').insert({
-      customer_name:customerName,customer_phone:customerPhone,shift_key:employee?.shift_key||'morning',
+      customer_name:customerName,customer_phone:customerPhone,staff_id:employee?.id||null,shift_key:employee?.shift_key||'morning',
       staff_name:employee?.name||null,total:orderTotal,expected_points:0,redeemed_balance:requestedRedeem,status:'new'
     }).select('id').single();
     if(e)return setNotice('فشل حفظ الطلب: '+e.message);
