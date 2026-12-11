@@ -5,7 +5,9 @@ import './employee.css';
 
 const money=n=>Number(n||0).toFixed(2);
 const statusText={new:'طلب جديد',confirmed:'تم استلام الطلب',ready:'جاهز للاستلام / التوصيل',completed:'مكتمل'};
-const methodText={pickup:'استلام من المحل',delivery:'توصيل للعميل'};\nconst normalizePhone=value=>{const d=String(value||'').replace(/\\D/g,'');return d.startsWith('05')?'966'+d.slice(1):d.startsWith('5')?'966'+d:d;};\nconst employeeLoginEmail=value=>'employee-'+normalizePhone(value)+'@staff.ahmari.invalid';
+const methodText={pickup:'استلام من المحل',delivery:'توصيل للعميل'};
+const normalizePhone=value=>{const d=String(value||'').replace(/\D/g,'');return d.startsWith('05')?'966'+d.slice(1):d.startsWith('5')?'966'+d:d;};
+const employeeLoginEmail=value=>'employee-'+normalizePhone(value)+'@staff.ahmari.invalid';
 
 export default function EmployeeApp(){
  const [phone,setPhone]=useState('');
@@ -17,7 +19,6 @@ export default function EmployeeApp(){
  const [message,setMessage]=useState('');
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState('');
- const [mode,setMode]=useState('login');
 
  useEffect(()=>{let live=true;(async()=>{
   if(!supabaseReady){setMessage('الاتصال بقاعدة البيانات غير جاهز.');setLoading(false);return;}
@@ -33,7 +34,7 @@ export default function EmployeeApp(){
   setSession(s);setStaff(data);await loadOrders(data);setLoading(false);
  }
 
- async function login(e){e.preventDefault();const normalized=normalizePhone(phone);if(!/^9665\\d{8}$/.test(normalized)){setMessage('أدخل رقم جوال سعودي صحيح يبدأ بـ 05 أو 9665.');return;}setLoading(true);setMessage('');
+ async function login(e){e.preventDefault();const normalized=normalizePhone(phone);if(!/^9665\d{8}$/.test(normalized)){setMessage('أدخل رقم جوال سعودي صحيح يبدأ بـ 05 أو 9665.');return;}setLoading(true);setMessage('');
   const {data,error}=await supabase.auth.signInWithPassword({email:employeeLoginEmail(normalized),password});
   if(error){setMessage('تعذر الدخول. تحقق من رقم الجوال وكلمة المرور أو راجع الإدارة.');setLoading(false);return;}
   await verifyEmployee(data.session);
