@@ -1,0 +1,17 @@
+{
+  "name": "ahmari-react-store",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "vite build"
+  },
+  "dependencies": {
+    "@supabase/supabase-js": "2.57.0",
+    "@vitejs/plugin-react": "5.1.1",
+    "vite": "7.2.2",
+    "react": "19.2.3",
+    "react-dom": "19.2.3",
+    "lucide-react": "0.577.0"
+  }
+}
