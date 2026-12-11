@@ -5,10 +5,10 @@ import './employee.css';
 
 const money=n=>Number(n||0).toFixed(2);
 const statusText={new:'طلب جديد',confirmed:'تم استلام الطلب',ready:'جاهز للاستلام / التوصيل',completed:'مكتمل'};
-const methodText={pickup:'استلام من المحل',delivery:'توصيل للعميل'};
+const methodText={pickup:'استلام من المحل',delivery:'توصيل للعميل'};\nconst normalizePhone=value=>{const d=String(value||'').replace(/\\D/g,'');return d.startsWith('05')?'966'+d.slice(1):d.startsWith('5')?'966'+d:d;};\nconst employeeLoginEmail=value=>'employee-'+normalizePhone(value)+'@staff.ahmari.invalid';
 
 export default function EmployeeApp(){
- const [email,setEmail]=useState('');
+ const [phone,setPhone]=useState('');
  const [password,setPassword]=useState('');
  const [session,setSession]=useState(null);
  const [staff,setStaff]=useState(null);
@@ -28,25 +28,16 @@ export default function EmployeeApp(){
 
  async function verifyEmployee(s){
   setLoading(true);setMessage('');
-  const userEmail=s.user?.email?.toLowerCase();
-  if(!userEmail||!s.user.email_confirmed_at){await supabase.auth.signOut();setSession(null);setStaff(null);setMessage('أكد بريدك الإلكتروني أولاً ثم سجّل الدخول.');setLoading(false);return;}
-  const {data,error}=await supabase.from('staff').select('id,name,employee_number,shift_key,start_time,end_time,email,active,portal_enabled').eq('email',userEmail).eq('active',true).eq('portal_enabled',true).maybeSingle();
+  const {data,error}=await supabase.from('staff').select('id,name,employee_number,shift_key,start_time,end_time,active,portal_enabled').eq('auth_user_id',s.user.id).eq('active',true).eq('portal_enabled',true).maybeSingle();
   if(error||!data){await supabase.auth.signOut();setSession(null);setStaff(null);setMessage('هذا الحساب غير مفعّل من الإدارة أو أن الموظف موقوف. راجع المدير.');setLoading(false);return;}
   setSession(s);setStaff(data);await loadOrders(data);setLoading(false);
  }
 
- async function login(e){e.preventDefault();setLoading(true);setMessage('');
-  const {data,error}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password});
-  if(error){setMessage('تعذر الدخول: '+error.message);setLoading(false);return;}
+ async function login(e){e.preventDefault();const normalized=normalizePhone(phone);if(!/^9665\\d{8}$/.test(normalized)){setMessage('أدخل رقم جوال سعودي صحيح يبدأ بـ 05 أو 9665.');return;}setLoading(true);setMessage('');
+  const {data,error}=await supabase.auth.signInWithPassword({email:employeeLoginEmail(normalized),password});
+  if(error){setMessage('تعذر الدخول. تحقق من رقم الجوال وكلمة المرور أو راجع الإدارة.');setLoading(false);return;}
   await verifyEmployee(data.session);
  }
- async function register(e){e.preventDefault();setLoading(true);setMessage('');
-  const {data,error}=await supabase.auth.signUp({email:email.trim().toLowerCase(),password,options:{emailRedirectTo:'https://baqala-alahmari-react.pages.dev/employee'}});
-  if(error){setMessage('تعذر إنشاء الحساب: '+error.message);setLoading(false);return;}
-  if(data.session)await verifyEmployee(data.session);
-  else{setMessage('تم إنشاء طلب الحساب. افتح رسالة التأكيد في بريد الموظف، ثم سجّل الدخول. يجب أن يكون البريد مضافاً ومفعّلاً من الإدارة.');setMode('login');setLoading(false);}
- }
- async function resetPassword(){if(!email.trim())return setMessage('أدخل بريد الموظف أولاً.');const {error}=await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:'https://baqala-alahmari-react.pages.dev/employee'});setMessage(error?'تعذر إرسال رابط الاستعادة: '+error.message:'إذا كان البريد مسجلاً فسيصلك رابط استعادة كلمة المرور.');}
  async function logout(){await supabase.auth.signOut();setSession(null);setStaff(null);setOrders([]);setPassword('');}
 
  useEffect(()=>{if(!staff)return;const timer=window.setInterval(()=>loadOrders(staff),15000);return()=>window.clearInterval(timer);},[staff]);
@@ -68,15 +59,13 @@ export default function EmployeeApp(){
  }
 
  if(loading)return <div className="employee-page" dir="rtl"><div className="employee-panel">جارٍ التحميل…</div></div>;
- if(!session||!staff)return <div className="employee-page" dir="rtl"><form className="employee-login" onSubmit={mode==='login'?login:register}>
-  <div className="employee-mark"><Store size={28}/></div><h1>صفحة موظفي تموينات الأحمري</h1><p>{mode==='login'?'تسجيل دخول الموظف':'إنشاء حساب الموظف'}</p>
-  <label>البريد الإلكتروني المسجل لدى الإدارة<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="employee@example.com" autoComplete="email"/></label>
-  <label>كلمة المرور<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==='login'?'current-password':'new-password'}/></label>
-  <button className="employee-primary" disabled={loading}>{mode==='login'?'دخول الموظف':'إنشاء الحساب'}</button>
-  <button type="button" className="employee-link" onClick={()=>{setMode(mode==='login'?'register':'login');setMessage('')}}>{mode==='login'?'إنشاء حساب لأول مرة':'العودة لتسجيل الدخول'}</button>
-  {mode==='login'&&<button type="button" className="employee-link" onClick={resetPassword}>نسيت كلمة المرور؟</button>}
+ if(!session||!staff)return <div className="employee-page" dir="rtl"><form className="employee-login" onSubmit={login}>
+  <div className="employee-mark"><Store size={28}/></div><h1>صفحة موظفي تموينات الأحمري</h1><p>تسجيل دخول الموظف</p>
+  <label>رقم الجوال المسجل لدى الإدارة<input type="tel" required inputMode="tel" value={phone} onChange={e=>setPhone(e.target.value)} placeholder="05xxxxxxxx أو 9665xxxxxxxx" autoComplete="username"/></label>
+  <label>كلمة المرور<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete="current-password"/></label>
+  <button className="employee-primary" disabled={loading}>دخول الموظف</button>
   {message&&<p className="employee-message">{message}</p>}
-  <small>لا يمكن الدخول إلا بالبريد الذي أضافته الإدارة وفعّلت له صلاحية الموظف.</small>
+  <small>حساب الموظف ينشأ من الإدارة فقط. إذا نسيت كلمة المرور، اطلب من المدير تعيين كلمة مرور جديدة. لا تُرسل رسائل SMS.</small>
  </form></div>;
 
  const active=orders.filter(o=>o.status!=='completed');
