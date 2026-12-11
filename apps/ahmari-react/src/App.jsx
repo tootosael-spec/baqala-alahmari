@@ -46,14 +46,15 @@ export default function App() {
     return()=>{live=false;};
   },[]);
 
+  const walletPhone=customer?.phone||phone;
   useEffect(()=>{
-    if(!customer?.phone||!supabaseReady){setBalance(0);return;}
+    if(!/^05\\d{8}$/.test(walletPhone)||!supabaseReady){setBalance(0);return;}
     let live=true;
-    supabase.rpc('get_customer_balance',{p_phone:customer.phone}).then(({data,error})=>{
+    supabase.rpc('get_customer_balance',{p_phone:walletPhone}).then(({data,error})=>{
       if(live&&!error)setBalance(Number(data)||0);
     });
     return()=>{live=false;};
-  },[customer?.phone]);
+  },[walletPhone]);
 
   const total=useMemo(()=>products.reduce((sum,p)=>{
     const price=Number(p.price)||0;
@@ -132,9 +133,9 @@ export default function App() {
           <input value={name} onChange={e=>setName(e.target.value)} placeholder="اسم العميل"/>
           <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال 05xxxxxxxx" maxLength="10" inputMode="tel"/>
         </>}
-        {customer&&<div className="wallet"><b>رصيد مشترياتك: {balance.toFixed(2)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="number" min="0" max={Math.min(balance,total)} step="0.01" inputMode="decimal" value={redeemAmount} onChange={e=>setRedeemAmount(e.target.value)} /><small>تستطيع استخدام أي مبلغ من رصيدك، حتى ريالاً واحداً.</small></div>}
+        {(customer||/^05\\d{8}$/.test(phone))&&<div className="wallet"><b>رصيد مشترياتك: {balance.toFixed(2)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="number" min="0" max={Math.min(balance,total)} step="0.01" inputMode="decimal" value={redeemAmount} onChange={e=>setRedeemAmount(e.target.value)} /><small>تستطيع استخدام أي مبلغ من رصيدك، حتى ريالاً واحداً.</small></div>}
         <div className="total">الإجمالي: {total.toFixed(2)} ريال</div>
-        {customer&&Number(redeemAmount)>0&&<div className="total">المتبقي بعد الرصيد: {Math.max(0,total-Math.min(total,Number(redeemAmount)||0)).toFixed(2)} ريال</div>}
+        {(customer||/^05\\d{8}$/.test(phone))&&Number(redeemAmount)>0&&<div className="total">المتبقي بعد الرصيد: {Math.max(0,total-Math.min(total,Number(redeemAmount)||0)).toFixed(2)} ريال</div>}
         <small>تُضاف مكافأة 5% بعد تأكيد استلام الطلب من المحل.</small>
         <button className="send" onClick={order}><Phone/> حفظ الطلب وإرساله</button>
       </section>
