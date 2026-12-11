@@ -28,6 +28,7 @@ export default function App() {
   const [phone,setPhone]=useState(()=>readCustomer()?.phone||'');
   const [notice,setNotice]=useState('');
   const [loading,setLoading]=useState(true);
+  const [productSearch,setProductSearch]=useState('');
 
   useEffect(()=>{
     let live=true;
@@ -108,9 +109,10 @@ export default function App() {
       <h1><ShoppingBasket/> اطلب من الأحمري</h1>
       <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار.</p>
       {loading&&<p>جارٍ تحميل المنتجات…</p>}
-      {['dates','leafy','veg','fruit'].map(cat=><section key={cat}>
+      <input className="product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث عن اسم المنتج…" aria-label="البحث باسم المنتج" />
+      {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
-        <div className="grid">{products.filter(p=>p.category===cat).map(p=><article key={p.id}>
+        <div className="grid">{items.map(p=><article key={p.id}>
           <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{{dates:'🌴',leafy:'🥬',veg:'🥕',fruit:'🍎'}[p.category]||'🥬'}</span>}</div>
           <b>{p.name}</b>
           <span>السعر: {Number(p.price).toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</span>
@@ -126,7 +128,7 @@ export default function App() {
             <input type="number" min="0" step="0.5" inputMode="decimal" placeholder="مثلاً 5 أو 10 أو 20" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:Math.max(0,Number(e.target.value)||0)}))}/>
           </div>}
         </article>)}</div>
-      </section>)}
+      </section>:null;})}{!filtered.length&&<p className="notice">لا توجد منتجات بهذا الاسم.</p>}</>;})()}
       <section className="customer">
         <h2>بيانات الطلب</h2>
         {customer?<div className="saved-customer"><b>مرحباً {customer.name}</b><span>رقم الجوال: {customer.phone}</span><small>تم حفظ بياناتك، لن نطلبها منك مرة أخرى على هذا الجهاز.</small></div>:<>
