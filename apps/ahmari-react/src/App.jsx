@@ -9,31 +9,30 @@ const fallback = [
   ['موز','fruit',7],['برتقال','fruit',6],['تفاح أحمر','fruit',9],['تفاح أخضر','fruit',9],
   ['عنب','fruit',12],['مانجو','fruit',10],['فراولة','fruit',14],['بطيخ','fruit',8],
   ['شمام','fruit',7],['كيوي','fruit',11],['كمثرى','fruit',9],['رمان','fruit',10]
-].map((p,i)=>({id:'local-'+i,name:p[0],category:p[1],price:p[2]}));
+].map((p,i)=>({id:'local-'+i,name:p[0],category:p[1],price:p[2],sale_type:'kg'}));
 
 function readCustomer() {
-  try {
-    const saved = localStorage.getItem('ahmari_customer');
-    return saved ? JSON.parse(saved) : null;
-  } catch { return null; }
+  try { const saved=localStorage.getItem('ahmari_customer'); return saved?JSON.parse(saved):null; }
+  catch { return null; }
 }
 
 export default function App() {
-  const [products,setProducts] = useState(fallback);
-  const [staff,setStaff] = useState([]);
-  const [qty,setQty] = useState({});
-  const [customer,setCustomer] = useState(readCustomer);
-  const [name,setName] = useState(()=>readCustomer()?.name || '');
-  const [phone,setPhone] = useState(()=>readCustomer()?.phone || '');
-  const [notice,setNotice] = useState('');
-  const [loading,setLoading] = useState(true);
+  const [products,setProducts]=useState(fallback);
+  const [staff,setStaff]=useState([]);
+  const [pieces,setPieces]=useState({});
+  const [amounts,setAmounts]=useState({});
+  const [customer,setCustomer]=useState(readCustomer);
+  const [name,setName]=useState(()=>readCustomer()?.name||'');
+  const [phone,setPhone]=useState(()=>readCustomer()?.phone||'');
+  const [notice,setNotice]=useState('');
+  const [loading,setLoading]=useState(true);
 
   useEffect(()=>{
     let live=true;
     (async()=>{
       if(!supabaseReady){setNotice('تعذر الاتصال بالخدمة حالياً. حاول مرة أخرى لاحقاً.');setLoading(false);return;}
       const [p,s]=await Promise.all([
-        supabase.from('products').select('id,name,category,price,image_url').eq('active',true).order('name'),
+        supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).order('name'),
         supabase.from('staff').select('name,phone,shift_key,start_time,end_time').eq('active',true)
       ]);
       if(!live)return;
@@ -45,79 +44,82 @@ export default function App() {
     return()=>{live=false;};
   },[]);
 
-  const total=useMemo(()=>products.reduce((a,p)=>a+(Number(qty[p.id])||0)*Number(p.price),0),[products,qty]);
-  const shift=()=>{
+  const total=useMemo(()=>products.reduce((sum,p)=>{
+    const price=Number(p.price)||0;
+    return sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*price:(Number(amounts[p.id])||0));
+  },0),[products,pieces,amounts]);
+
+  const employee=(()=>{
     const m=new Date().getHours()*60+new Date().getMinutes();
-    const active=staff.find(s=>{
-      const [h,mi]=s.start_time.split(':').map(Number);
-      const [eh,em]=s.end_time.split(':').map(Number);
+    return staff.find(s=>{
+      const [h,mi]=s.start_time.split(':').map(Number),[eh,em]=s.end_time.split(':').map(Number);
       return m>=h*60+mi&&m<eh*60+em;
-    });
-    return active||staff[0];
-  };
-  const employee=shift();
+    })||staff[0];
+  })();
 
   async function order(){
-    if(!name.trim())return setNotice('اكتب اسمك أولاً');
-    if(!/^05\d{8}$/.test(phone))return setNotice('أدخل رقم جوال سعودي صحيح يبدأ بـ 05');
-    const chosen=products.filter(p=>Number(qty[p.id])>0);
-    if(!chosen.length)return setNotice('اختر المنتجات أولاً');
+    if(!customer&&!name.trim())return setNotice('اكتب اسمك أولاً');
+    if(!customer&&!/^05\d{8}$/.test(phone))return setNotice('أدخل رقم جوال سعودي صحيح يبدأ بـ 05');
+    const chosen=products.filter(p=>p.sale_type==='piece'?(Number(pieces[p.id])||0)>0:(Number(amounts[p.id])||0)>0);
+    if(!chosen.length)return setNotice('اختر المنتجات وحدد العدد أو المبلغ');
     if(!supabaseReady)return setNotice('تعذر الاتصال بالخدمة حالياً');
+    const customerName=customer?.name||name.trim(), customerPhone=customer?.phone||phone;
+    const orderTotal=chosen.reduce((sum,p)=>sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*Number(p.price):(Number(amounts[p.id])||0)),0);
     const {data:o,error:e}=await supabase.from('orders').insert({
-      customer_name:name.trim(),customer_phone:phone,shift_key:employee?.shift_key||'morning',
-      staff_name:employee?.name||null,total,expected_points:Math.floor(total/20),status:'new'
+      customer_name:customerName,customer_phone:customerPhone,shift_key:employee?.shift_key||'morning',
+      staff_name:employee?.name||null,total:orderTotal,expected_points:Math.floor(orderTotal/20),status:'new'
     }).select('id').single();
     if(e)return setNotice('فشل حفظ الطلب: '+e.message);
-    const rows=chosen.map(p=>({
-      order_id:o.id,product_id:String(p.id).startsWith('local-')?null:p.id,
-      product_name:p.name,quantity:Number(qty[p.id]),unit_price:Number(p.price),
-      line_total:Number(qty[p.id])*Number(p.price)
-    }));
+    const rows=chosen.map(p=>{
+      const price=Number(p.price)||0;
+      const quantity=p.sale_type==='piece'?(Number(pieces[p.id])||0):(Number(amounts[p.id])||0)/(price||1);
+      const lineTotal=p.sale_type==='piece'?quantity*price:Number(amounts[p.id]);
+      return {order_id:o.id,product_id:String(p.id).startsWith('local-')?null:p.id,product_name:p.name,quantity,unit_price:price,line_total:lineTotal};
+    });
     const {error:ie}=await supabase.from('order_items').insert(rows);
     if(ie)return setNotice('حُفظ الطلب لكن تعذر حفظ الأصناف: '+ie.message);
-    const saved={name:name.trim(),phone};
-    localStorage.setItem('ahmari_customer',JSON.stringify(saved));
-    setCustomer(saved);
+    const saved={name:customerName,phone:customerPhone};
+    localStorage.setItem('ahmari_customer',JSON.stringify(saved));setCustomer(saved);
     if(employee?.phone){
-      const text=chosen.map(p=>p.name+' × '+qty[p.id]+' = '+Number(qty[p.id])*Number(p.price)+' ريال').join('\n');
-      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('طلب جديد من '+name+' - '+phone+'\n'+text+'\nالإجمالي '+total+' ريال'),'_blank');
+      const lines=chosen.map(p=>p.name+(p.sale_type==='piece'?' × '+pieces[p.id]+' حبة':' — '+amounts[p.id]+' ريال'));
+      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('طلب جديد من '+customerName+' - '+customerPhone+'\n'+lines.join('\n')+'\nالإجمالي الإرشادي '+orderTotal.toFixed(2)+' ريال'),'_blank');
     }
-    setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':''));
-    setQty({});
+    setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':''));setPieces({});setAmounts({});
   }
 
   return <div className="page" dir="rtl">
-    <header>
-      <div className="brand"><Leaf/> خضار تموينات الأحمري</div>
-      <p>حي المنار · طازج يومياً</p>
-    </header>
+    <header><div className="brand"><Leaf/> خضار تموينات الأحمري</div><p>حي المنار · طازج يومياً</p></header>
     <main>
       <h1><ShoppingBasket/> اطلب من الأحمري</h1>
-      <p>اختر الكمية بالكيلو ثم أرسل طلبك.</p>
+      <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار إرشادية.</p>
       {loading&&<p>جارٍ تحميل المنتجات…</p>}
       {['veg','fruit'].map(cat=><section key={cat}>
         <h2>{cat==='veg'?'الخضار':'الفواكه'}</h2>
         <div className="grid">{products.filter(p=>p.category===cat).map(p=><article key={p.id}>
           <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{p.category==='veg'?'🥬':'🍎'}</span>}</div>
           <b>{p.name}</b>
-          <span>{Number(p.price).toFixed(2)} ريال / كيلو</span>
-          <div className="qty">
-            <button onClick={()=>setQty(q=>({...q,[p.id]:Math.max(0,(q[p.id]||0)-1)}))}>−</button>
-            <strong>{qty[p.id]||0}</strong>
-            <button onClick={()=>setQty(q=>({...q,[p.id]:Math.min(99,(q[p.id]||0)+1)}))}>+</button>
-          </div>
+          <span>سعر إرشادي: {Number(p.price).toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</span>
+          {p.sale_type==='piece'?<div className="purchase-field">
+            <label>العدد (حبة)</label>
+            <div className="qty">
+              <button onClick={()=>setPieces(q=>({...q,[p.id]:Math.max(0,(q[p.id]||0)-1)}))}>−</button>
+              <strong>{pieces[p.id]||0}</strong>
+              <button onClick={()=>setPieces(q=>({...q,[p.id]:Math.min(999,(q[p.id]||0)+1)}))}>+</button>
+            </div>
+          </div>:<div className="purchase-field">
+            <label>المبلغ الذي تريده (ريال)</label>
+            <input type="number" min="0" step="0.5" inputMode="decimal" placeholder="مثلاً 5 أو 10 أو 20" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:Math.max(0,Number(e.target.value)||0)}))}/>
+          </div>}
         </article>)}</div>
       </section>)}
       <section className="customer">
         <h2>بيانات الطلب</h2>
-        {customer
-          ? <div className="saved-customer"><b>مرحباً {customer.name}</b><span>رقم الجوال: {customer.phone}</span><small>تم حفظ بياناتك، لن نطلبها منك مرة أخرى على هذا الجهاز.</small></div>
-          : <>
-              <input value={name} onChange={e=>setName(e.target.value)} placeholder="اسم العميل"/>
-              <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال 05xxxxxxxx" maxLength="10" inputMode="tel"/>
-            </>
-        }
-        <div className="total">الإجمالي: {total.toFixed(2)} ريال</div>
+        {customer?<div className="saved-customer"><b>مرحباً {customer.name}</b><span>رقم الجوال: {customer.phone}</span><small>تم حفظ بياناتك، لن نطلبها منك مرة أخرى على هذا الجهاز.</small></div>:<>
+          <input value={name} onChange={e=>setName(e.target.value)} placeholder="اسم العميل"/>
+          <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال 05xxxxxxxx" maxLength="10" inputMode="tel"/>
+        </>}
+        <div className="total">الإجمالي الإرشادي: {total.toFixed(2)} ريال</div>
+        <small>السعر النهائي يؤكده المحل عند تجهيز الطلب.</small>
         <button className="send" onClick={order}><Phone/> حفظ الطلب وإرساله</button>
       </section>
       {notice&&<div className="notice">{notice}</div>}
