@@ -1,0 +1,42 @@
+name: Deploy React Store to Cloudflare Pages
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/ahmari-react/**'
+      - '.github/workflows/deploy-react-pages.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/ahmari-react
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/ahmari-react/package.json
+      - name: Install dependencies
+        run: npm install
+      - name: Build React app
+        run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ulkfssuwfojjjxeyriug.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_EeZ_BUxUHY5AYBzV8gAxKw_lLW2xEqX
+      - name: Create Pages project if needed
+        working-directory: .
+        run: npx wrangler pages project create baqala-alahmari-react --production-branch main || true
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      - name: Deploy to Cloudflare Pages
+        working-directory: .
+        run: npx wrangler pages deploy apps/ahmari-react/dist --project-name baqala-alahmari-react --branch main
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
