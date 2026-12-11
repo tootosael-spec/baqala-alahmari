@@ -4,6 +4,8 @@ import { Users, Package, ClipboardList, Save, Eye, EyeOff, Trash2, CheckCircle, 
 import './admin.css';
 
 const ADMIN_EMAIL='alialnhdyy@gmail.com';
+const RESEND_WAIT_MS=60*60*1000;
+const RESEND_UNTIL_KEY='ahmari_admin_resend_until';
 const blankProduct={name:'',category:'veg',price:'',sale_type:'kg',image_url:'',active:true};
 const blankStaff={employee_number:'',name:'',phone:'',shift_key:'morning',start_time:'08:00',end_time:'16:00',active:true};
 const money=n=>Number(n||0).toFixed(2);
@@ -12,6 +14,12 @@ const time=t=>String(t||'').slice(0,5);
 export default function AdminApp(){
  const [session,setSession]=useState(null),[loading,setLoading]=useState(true),[message,setMessage]=useState('');
  const [email,setEmail]=useState(ADMIN_EMAIL),[password,setPassword]=useState(''),[tab,setTab]=useState('staff'),[saving,setSaving]=useState(false);
+ const [resendUntil,setResendUntil]=useState(()=>Number(localStorage.getItem(RESEND_UNTIL_KEY)||0));
+ const [clock,setClock]=useState(Date.now());
+ useEffect(()=>{const id=setInterval(()=>setClock(Date.now()),1000);return()=>clearInterval(id);},[]);
+ const resendSeconds=Math.max(0,Math.ceil((resendUntil-clock)/1000));
+ const resendLabel=`${String(Math.floor(resendSeconds/3600)).padStart(2,'0')}:${String(Math.floor((resendSeconds%3600)/60)).padStart(2,'0')}:${String(resendSeconds%60).padStart(2,'0')}`;
+ function startResendWait(){const until=Date.now()+RESEND_WAIT_MS;localStorage.setItem(RESEND_UNTIL_KEY,String(until));setResendUntil(until);}
  const [products,setProducts]=useState([]),[staff,setStaff]=useState([]),[pending,setPending]=useState([]),[completed,setCompleted]=useState([]);
  const [pf,setPf]=useState(blankProduct),[pid,setPid]=useState(null),[sf,setSf]=useState(blankStaff),[sid,setSid]=useState(null);
 
@@ -25,7 +33,7 @@ export default function AdminApp(){
 
  async function login(e){e.preventDefault();setMessage('');if(email.trim().toLowerCase()!==ADMIN_EMAIL)return setMessage('هذا البريد غير مخوّل للإدارة.');const {data,error}=await supabase.auth.signInWithPassword({email:ADMIN_EMAIL,password});if(error)return setMessage('تعذر الدخول: '+error.message);if(data.user?.email?.toLowerCase()!==ADMIN_EMAIL||!data.user.email_confirmed_at){await supabase.auth.signOut();return setMessage('يجب تأكيد البريد الإداري أولاً.');}setSession(data.session);setPassword('');}
  async function register(){setMessage('');if(email.trim().toLowerCase()!==ADMIN_EMAIL)return setMessage('البريد الإداري محدد مسبقاً.');if(password.length<8)return setMessage('كلمة المرور يجب ألا تقل عن 8 أحرف.');const {data,error}=await supabase.auth.signUp({email:ADMIN_EMAIL,password,options:{emailRedirectTo:'https://baqala-alahmari-react.pages.dev/admin'}});if(error)return setMessage('تعذر إنشاء الحساب: '+error.message);setPassword('');if(data.session&&data.user?.email_confirmed_at)setSession(data.session);else setMessage('إذا كان الحساب جديداً ستصلك رسالة تأكيد على البريد. افتحها ثم ارجع وسجّل الدخول.');}
- async function resendConfirmation(){setMessage('');const {error}=await supabase.auth.resend({type:'signup',email:ADMIN_EMAIL,options:{emailRedirectTo:'https://baqala-alahmari-react.pages.dev/admin'}});setMessage(error?'تعذر إعادة إرسال التأكيد: '+error.message:'تم طلب إعادة إرسال رسالة التأكيد إلى البريد الإداري.');}
+ async function resendConfirmation(){if(resendSeconds>0)return;setMessage('');const {error}=await supabase.auth.resend({type:'signup',email:ADMIN_EMAIL,options:{emailRedirectTo:'https://baqala-alahmari-react.pages.dev/admin'}});if(error){if(/rate limit|too many requests|over_email_send_rate_limit/i.test(error.message||''))startResendWait();setMessage('تعذر إعادة إرسال التأكيد: '+error.message);}else setMessage('تم طلب إعادة إرسال رسالة التأكيد إلى البريد الإداري.');}
  async function reset(){const {error}=await supabase.auth.resetPasswordForEmail(ADMIN_EMAIL,{redirectTo:'https://baqala-alahmari-react.pages.dev/admin'});setMessage(error?'تعذر إرسال الرابط: '+error.message:'إذا كان الحساب مسجلاً فسيصلك رابط استعادة كلمة المرور.');}
  async function loadAll(){setLoading(true);const [p,s,n,c]=await Promise.all([
   supabase.from('products').select('*').order('name'),
@@ -43,7 +51,7 @@ export default function AdminApp(){
  async function completeOrder(o){if(!confirm('تؤكد أن العميل استلم الطلب بالكامل؟ سيتم خصم الرصيد المستخدم وإضافة مكافأة 5%.'))return;const {error}=await supabase.from('orders').update({status:'completed'}).eq('id',o.id).in('status',['new','confirmed']);if(error)return setMessage('تعذر تأكيد الاستلام: '+error.message);setMessage('تم تأكيد الاستلام وتحديث رصيد العميل.');loadAll();}
 
  if(loading&&!session)return <div className="admin-shell">جارٍ التحميل…</div>;
- if(!session)return <div className="admin-shell"><form className="admin-login" onSubmit={login}><h1>إدارة تموينات الأحمري</h1><p>تسجيل دخول المدير</p><label>البريد الإلكتروني</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/><label>كلمة المرور</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/><button className="primary">دخول الإدارة</button><button type="button" className="outline" onClick={register}>إنشاء حساب المدير لأول مرة</button><button type="button" className="link-button" onClick={resendConfirmation}>إعادة إرسال رسالة التأكيد</button><button type="button" className="link-button" onClick={reset}>نسيت كلمة المرور؟</button>{message&&<p className="admin-message">{message}</p>}<small>الحساب الإداري المعتمد: {ADMIN_EMAIL}</small></form></div>;
+ if(!session)return <div className="admin-shell"><form className="admin-login" onSubmit={login}><h1>إدارة تموينات الأحمري</h1><p>تسجيل دخول المدير</p><label>البريد الإلكتروني</label><input type="email" value={email} onChange={e=>setEmail(e.target.value)} required/><label>كلمة المرور</label><input type="password" value={password} onChange={e=>setPassword(e.target.value)} required autoComplete="current-password"/><button className="primary">دخول الإدارة</button><button type="button" className="outline" onClick={register}>إنشاء حساب المدير لأول مرة</button><button type="button" className="link-button" onClick={resendConfirmation} disabled={resendSeconds>0}>{resendSeconds>0?`إعادة الإرسال بعد ${resendLabel}`:'إعادة إرسال رسالة التأكيد'}</button>{resendSeconds>0&&<small className="hint">عداد انتظار احتياطي لمدة ساعة بعد خطأ تحديد الإرسال. قد يفتح Supabase الإرسال قبل انتهاء العداد أو بعده؛ لا يمثل وقتاً مؤكداً.</small>}<button type="button" className="link-button" onClick={reset}>نسيت كلمة المرور؟</button>{message&&<p className="admin-message">{message}</p>}<small>الحساب الإداري المعتمد: {ADMIN_EMAIL}</small></form></div>;
 
  return <div className="admin-shell" dir="rtl">
   <header className="admin-header"><div><h1>إدارة تموينات الأحمري</h1><small>{ADMIN_EMAIL}</small></div><button className="outline" onClick={()=>supabase.auth.signOut()}><LogOut size={17}/> خروج</button></header>
