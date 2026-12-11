@@ -1,0 +1,103 @@
+import { useEffect, useState } from 'react';
+import { supabase, supabaseReady } from './supabase';
+import { LogOut, RefreshCw, CheckCircle, PackageCheck, Truck, Store, Clock3 } from 'lucide-react';
+import './employee.css';
+
+const money=n=>Number(n||0).toFixed(2);
+const statusText={new:'طلب جديد',confirmed:'تم استلام الطلب',ready:'جاهز للاستلام / التوصيل',completed:'مكتمل'};
+const methodText={pickup:'استلام من المحل',delivery:'توصيل للعميل'};
+
+export default function EmployeeApp(){
+ const [email,setEmail]=useState('');
+ const [password,setPassword]=useState('');
+ const [session,setSession]=useState(null);
+ const [staff,setStaff]=useState(null);
+ const [orders,setOrders]=useState([]);
+ const [methods,setMethods]=useState({});
+ const [message,setMessage]=useState('');
+ const [loading,setLoading]=useState(true);
+ const [busy,setBusy]=useState('');
+ const [mode,setMode]=useState('login');
+
+ useEffect(()=>{let live=true;(async()=>{
+  if(!supabaseReady){setMessage('الاتصال بقاعدة البيانات غير جاهز.');setLoading(false);return;}
+  const {data:{session:s}}=await supabase.auth.getSession();
+  if(s?.user){if(live)await verifyEmployee(s);}
+  else if(live)setLoading(false);
+ })();return()=>{live=false};},[]);
+
+ async function verifyEmployee(s){
+  setLoading(true);setMessage('');
+  const userEmail=s.user?.email?.toLowerCase();
+  if(!userEmail||!s.user.email_confirmed_at){await supabase.auth.signOut();setSession(null);setStaff(null);setMessage('أكد بريدك الإلكتروني أولاً ثم سجّل الدخول.');setLoading(false);return;}
+  const {data,error}=await supabase.from('staff').select('id,name,employee_number,shift_key,start_time,end_time,email,active,portal_enabled').eq('email',userEmail).eq('active',true).eq('portal_enabled',true).maybeSingle();
+  if(error||!data){await supabase.auth.signOut();setSession(null);setStaff(null);setMessage('هذا الحساب غير مفعّل من الإدارة أو أن الموظف موقوف. راجع المدير.');setLoading(false);return;}
+  setSession(s);setStaff(data);await loadOrders(data);setLoading(false);
+ }
+
+ async function login(e){e.preventDefault();setLoading(true);setMessage('');
+  const {data,error}=await supabase.auth.signInWithPassword({email:email.trim().toLowerCase(),password});
+  if(error){setMessage('تعذر الدخول: '+error.message);setLoading(false);return;}
+  await verifyEmployee(data.session);
+ }
+ async function register(e){e.preventDefault();setLoading(true);setMessage('');
+  const {data,error}=await supabase.auth.signUp({email:email.trim().toLowerCase(),password,options:{emailRedirectTo:'https://baqala-alahmari-react.pages.dev/employee'}});
+  if(error){setMessage('تعذر إنشاء الحساب: '+error.message);setLoading(false);return;}
+  if(data.session)await verifyEmployee(data.session);
+  else{setMessage('تم إنشاء طلب الحساب. افتح رسالة التأكيد في بريد الموظف، ثم سجّل الدخول. يجب أن يكون البريد مضافاً ومفعّلاً من الإدارة.');setMode('login');setLoading(false);}
+ }
+ async function resetPassword(){if(!email.trim())return setMessage('أدخل بريد الموظف أولاً.');const {error}=await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:'https://baqala-alahmari-react.pages.dev/employee'});setMessage(error?'تعذر إرسال رابط الاستعادة: '+error.message:'إذا كان البريد مسجلاً فسيصلك رابط استعادة كلمة المرور.');}
+ async function logout(){await supabase.auth.signOut();setSession(null);setStaff(null);setOrders([]);setPassword('');}
+
+ async function loadOrders(person=staff){
+  if(!person)return;
+  const {data,error}=await supabase.from('orders').select('id,customer_name,customer_phone,total,redeemed_balance,status,fulfillment_method,created_at,prepared_at,delivered_at,order_items(product_name,quantity,unit_price,line_total)').eq('staff_id',person.id).in('status',['new','confirmed','ready','completed']).order('created_at',{ascending:false}).limit(100);
+  if(error){setMessage('تعذر تحميل الطلبات: '+error.message);return;}
+  setOrders(data||[]);
+ }
+ async function changeOrder(o,changes){
+  setBusy(o.id);setMessage('');
+  const {error}=await supabase.from('orders').update(changes).eq('id',o.id);
+  setBusy('');
+  if(error){setMessage('تعذر تحديث الطلب: '+error.message);return;}
+  if(changes.status==='completed')setMessage('تم تأكيد التسليم. تم تحديث رصيد العميل تلقائياً.');
+  else if(changes.status==='ready')setMessage('تم تسجيل تجهيز الطلب وتحديد طريقة الاستلام.');
+  await loadOrders();
+ }
+
+ if(loading)return <div className="employee-page" dir="rtl"><div className="employee-panel">جارٍ التحميل…</div></div>;
+ if(!session||!staff)return <div className="employee-page" dir="rtl"><form className="employee-login" onSubmit={mode==='login'?login:register}>
+  <div className="employee-mark"><Store size={28}/></div><h1>صفحة موظفي تموينات الأحمري</h1><p>{mode==='login'?'تسجيل دخول الموظف':'إنشاء حساب الموظف'}</p>
+  <label>البريد الإلكتروني المسجل لدى الإدارة<input type="email" required value={email} onChange={e=>setEmail(e.target.value)} placeholder="employee@example.com" autoComplete="email"/></label>
+  <label>كلمة المرور<input type="password" required minLength={8} value={password} onChange={e=>setPassword(e.target.value)} autoComplete={mode==='login'?'current-password':'new-password'}/></label>
+  <button className="employee-primary" disabled={loading}>{mode==='login'?'دخول الموظف':'إنشاء الحساب'}</button>
+  <button type="button" className="employee-link" onClick={()=>{setMode(mode==='login'?'register':'login');setMessage('')}}>{mode==='login'?'إنشاء حساب لأول مرة':'العودة لتسجيل الدخول'}</button>
+  {mode==='login'&&<button type="button" className="employee-link" onClick={resetPassword}>نسيت كلمة المرور؟</button>}
+  {message&&<p className="employee-message">{message}</p>}
+  <small>لا يمكن الدخول إلا بالبريد الذي أضافته الإدارة وفعّلت له صلاحية الموظف.</small>
+ </form></div>;
+
+ const active=orders.filter(o=>o.status!=='completed');
+ const done=orders.filter(o=>o.status==='completed');
+ return <div className="employee-page" dir="rtl">
+  <header className="employee-header"><div><h1>تموينات الأحمري</h1><p>مرحباً {staff.name} · رقم الموظف {staff.employee_number||'—'}</p><small>{staff.shift_key==='morning'?'الوردية الصباحية':'الوردية المسائية'} · {String(staff.start_time).slice(0,5)} - {String(staff.end_time).slice(0,5)}</small></div><button className="employee-logout" onClick={logout}><LogOut size={16}/> خروج</button></header>
+  <main className="employee-main">
+   <div className="employee-toolbar"><div><h2>طلبات ورديتك</h2><small>الطلبات الجديدة المخصصة لك فقط</small></div><button className="employee-refresh" onClick={()=>loadOrders()}><RefreshCw size={16}/> تحديث</button></div>
+   {message&&<div className="employee-message">{message}</div>}
+   <div className="employee-stats"><div><b>{orders.filter(o=>o.status==='new').length}</b><span>جديدة</span></div><div><b>{orders.filter(o=>o.status==='confirmed').length}</b><span>قيد التجهيز</span></div><div><b>{orders.filter(o=>o.status==='ready').length}</b><span>جاهزة</span></div><div><b>{done.length}</b><span>مكتملة</span></div></div>
+   {!active.length&&<div className="employee-empty">لا توجد طلبات تحتاج إلى إجراء حالياً.</div>}
+   {active.map(o=><article className="employee-order" key={o.id}>
+    <div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div>
+    <div className="employee-order-meta"><span>{o.customer_phone}</span><span>{new Date(o.created_at).toLocaleString('ar-SA')}</span></div>
+    <div className="employee-status">{statusText[o.status]||o.status}</div>
+    <div className="employee-items">{(o.order_items||[]).map((it,i)=><div key={i}><span>{it.product_name} × {Number(it.quantity).toFixed(2)}</span><b>{money(it.line_total)} ريال</b></div>)}</div>
+    <div className="employee-order-total"><span>الرصيد المستخدم: {money(o.redeemed_balance)} ريال</span><b>المتبقي: {money(Math.max(0,Number(o.total)-Number(o.redeemed_balance)))} ريال</b></div>
+    {o.status==='new'&&<button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'confirmed'})}><CheckCircle size={17}/> استلام الطلب وبدء التجهيز</button>}
+    {o.status==='confirmed'&&<div className="employee-prepare"><label>طريقة استلام العميل<select value={methods[o.id]||'pickup'} onChange={e=>setMethods(v=>({...v,[o.id]:e.target.value}))}><option value="pickup">استلام من المحل</option><option value="delivery">توصيل للعميل (تنسيق مع العميل)</option></select></label><button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'ready',fulfillment_method:methods[o.id]||'pickup'})}><PackageCheck size={17}/> تم تجهيز الطلب</button></div>}
+    {o.status==='ready'&&<div className="employee-ready"><p>{o.fulfillment_method==='delivery'?<Truck size={17}/>:<Store size={17}/>} {methodText[o.fulfillment_method]||'حدد طريقة الاستلام'}</p><button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'completed'})}><CheckCircle size={17}/> تأكيد تسليم الطلب للعميل</button></div>}
+   </article>)}
+   <h2 className="employee-completed-title">الطلبات المكتملة</h2>
+   {done.slice(0,30).map(o=><article className="employee-order employee-order-done" key={o.id}><div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div><span>{o.customer_phone} · {new Date(o.created_at).toLocaleString('ar-SA')}</span><span>{methodText[o.fulfillment_method]||'طريقة الاستلام غير مسجلة'} · مكتمل</span><small>تم تسجيل التسليم {o.delivered_at?new Date(o.delivered_at).toLocaleString('ar-SA'):''}</small></article>)}
+  </main>
+ </div>;
+}
