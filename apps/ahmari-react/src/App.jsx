@@ -21,6 +21,8 @@ export default function App() {
   const [staff,setStaff]=useState([]);
   const [pieces,setPieces]=useState({});
   const [amounts,setAmounts]=useState({});
+  const [balance,setBalance]=useState(0);
+  const [redeemAmount,setRedeemAmount]=useState('0');
   const [customer,setCustomer]=useState(readCustomer);
   const [name,setName]=useState(()=>readCustomer()?.name||'');
   const [phone,setPhone]=useState(()=>readCustomer()?.phone||'');
@@ -44,6 +46,15 @@ export default function App() {
     return()=>{live=false;};
   },[]);
 
+  useEffect(()=>{
+    if(!customer?.phone||!supabaseReady){setBalance(0);return;}
+    let live=true;
+    supabase.rpc('get_customer_balance',{p_phone:customer.phone}).then(({data,error})=>{
+      if(live&&!error)setBalance(Number(data)||0);
+    });
+    return()=>{live=false;};
+  },[customer?.phone]);
+
   const total=useMemo(()=>products.reduce((sum,p)=>{
     const price=Number(p.price)||0;
     return sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*price:(Number(amounts[p.id])||0));
@@ -65,9 +76,11 @@ export default function App() {
     if(!supabaseReady)return setNotice('تعذر الاتصال بالخدمة حالياً');
     const customerName=customer?.name||name.trim(), customerPhone=customer?.phone||phone;
     const orderTotal=chosen.reduce((sum,p)=>sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*Number(p.price):(Number(amounts[p.id])||0)),0);
+    const requestedRedeem=Math.min(orderTotal,Math.max(0,Number(redeemAmount)||0));
+    if(requestedRedeem>balance)return setNotice('الرصيد المطلوب أكبر من رصيدك المتاح');
     const {data:o,error:e}=await supabase.from('orders').insert({
       customer_name:customerName,customer_phone:customerPhone,shift_key:employee?.shift_key||'morning',
-      staff_name:employee?.name||null,total:orderTotal,expected_points:Math.floor(orderTotal/20),status:'new'
+      staff_name:employee?.name||null,total:orderTotal,expected_points:0,redeemed_balance:requestedRedeem,status:'new'
     }).select('id').single();
     if(e)return setNotice('فشل حفظ الطلب: '+e.message);
     const rows=chosen.map(p=>{
@@ -82,9 +95,10 @@ export default function App() {
     localStorage.setItem('ahmari_customer',JSON.stringify(saved));setCustomer(saved);
     if(employee?.phone){
       const lines=chosen.map(p=>p.name+(p.sale_type==='piece'?' × '+pieces[p.id]+' حبة':' — '+amounts[p.id]+' ريال'));
-      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('طلب جديد من '+customerName+' - '+customerPhone+'\n'+lines.join('\n')+'\nالإجمالي '+orderTotal.toFixed(2)+' ريال'),'_blank');
+      const netTotal=Math.max(0,orderTotal-requestedRedeem);
+      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('طلب جديد من '+customerName+' - '+customerPhone+'\n'+lines.join('\n')+'\nالإجمالي '+orderTotal.toFixed(2)+' ريال'+(requestedRedeem>0?'\nالرصيد المستخدم '+requestedRedeem.toFixed(2)+' ريال':'')+'\nالمتبقي '+netTotal.toFixed(2)+' ريال'),'_blank');
     }
-    setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':''));setPieces({});setAmounts({});
+    setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':'')+'. يُخصم الرصيد وتُضاف المكافأة بعد تأكيد استلام الطلب.');setPieces({});setAmounts({});setRedeemAmount('0');
   }
 
   return <div className="page" dir="rtl">
@@ -118,7 +132,10 @@ export default function App() {
           <input value={name} onChange={e=>setName(e.target.value)} placeholder="اسم العميل"/>
           <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال 05xxxxxxxx" maxLength="10" inputMode="tel"/>
         </>}
+        {customer&&<div className="wallet"><b>رصيد مشترياتك: {balance.toFixed(2)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="number" min="0" max={Math.min(balance,total)} step="0.01" inputMode="decimal" value={redeemAmount} onChange={e=>setRedeemAmount(e.target.value)} /><small>تستطيع استخدام أي مبلغ من رصيدك، حتى ريالاً واحداً.</small></div>}
         <div className="total">الإجمالي: {total.toFixed(2)} ريال</div>
+        {customer&&Number(redeemAmount)>0&&<div className="total">المتبقي بعد الرصيد: {Math.max(0,total-Math.min(total,Number(redeemAmount)||0)).toFixed(2)} ريال</div>}
+        <small>تُضاف مكافأة 5% بعد تأكيد استلام الطلب من المحل.</small>
         <button className="send" onClick={order}><Phone/> حفظ الطلب وإرساله</button>
       </section>
       {notice&&<div className="notice">{notice}</div>}
