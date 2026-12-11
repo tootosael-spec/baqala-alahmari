@@ -82,7 +82,7 @@ export default function App() {
     localStorage.setItem('ahmari_customer',JSON.stringify(saved));setCustomer(saved);
     if(employee?.phone){
       const lines=chosen.map(p=>p.name+(p.sale_type==='piece'?' × '+pieces[p.id]+' حبة':' — '+amounts[p.id]+' ريال'));
-      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('طلب جديد من '+customerName+' - '+customerPhone+'\n'+lines.join('\n')+'\nالإجمالي الإرشادي '+orderTotal.toFixed(2)+' ريال'),'_blank');
+      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('طلب جديد من '+customerName+' - '+customerPhone+'\n'+lines.join('\n')+'\nالإجمالي '+orderTotal.toFixed(2)+' ريال'),'_blank');
     }
     setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':''));setPieces({});setAmounts({});
   }
@@ -91,14 +91,14 @@ export default function App() {
     <header><div className="brand"><Leaf/> خضار تموينات الأحمري</div><p>حي المنار · طازج يومياً</p></header>
     <main>
       <h1><ShoppingBasket/> اطلب من الأحمري</h1>
-      <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار إرشادية.</p>
+      <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار.</p>
       {loading&&<p>جارٍ تحميل المنتجات…</p>}
       {['veg','fruit'].map(cat=><section key={cat}>
         <h2>{cat==='veg'?'الخضار':'الفواكه'}</h2>
         <div className="grid">{products.filter(p=>p.category===cat).map(p=><article key={p.id}>
           <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{p.category==='veg'?'🥬':'🍎'}</span>}</div>
           <b>{p.name}</b>
-          <span>سعر إرشادي: {Number(p.price).toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</span>
+          <span>السعر: {Number(p.price).toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</span>
           {p.sale_type==='piece'?<div className="purchase-field">
             <label>العدد (حبة)</label>
             <div className="qty">
@@ -118,8 +118,7 @@ export default function App() {
           <input value={name} onChange={e=>setName(e.target.value)} placeholder="اسم العميل"/>
           <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال 05xxxxxxxx" maxLength="10" inputMode="tel"/>
         </>}
-        <div className="total">الإجمالي الإرشادي: {total.toFixed(2)} ريال</div>
-        <small>السعر النهائي يؤكده المحل عند تجهيز الطلب.</small>
+        <div className="total">الإجمالي: {total.toFixed(2)} ريال</div>
         <button className="send" onClick={order}><Phone/> حفظ الطلب وإرساله</button>
       </section>
       {notice&&<div className="notice">{notice}</div>}
