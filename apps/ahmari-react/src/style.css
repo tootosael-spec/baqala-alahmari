@@ -19,7 +19,7 @@ article span{font-size:12px;color:#111}
 .qty{display:flex;align-items:center;justify-content:center;gap:16px;color:#111}
 .qty button{border:0;background:#d8f2d6;border-radius:8px;width:32px;height:32px;font-size:20px;color:#111}
 .customer{background:#fff;padding:16px;border-radius:16px;margin-top:20px;display:grid;gap:10px;color:#111}
-.customer input{padding:13px;border:1px solid #cbd9ca;border-radius:10px;font:inherit;color:#111;background:#fff}
+.purchase-field{display:grid;gap:6px;text-align:right;margin-top:4px}.purchase-field label{font-size:12px;color:#111}.purchase-field input{width:100%;padding:10px;border:1px solid #cbd9ca;border-radius:9px;font:inherit;color:#111;background:#fff;direction:rtl}.customer input{padding:13px;border:1px solid #cbd9ca;border-radius:10px;font:inherit;color:#111;background:#fff}
 .saved-customer{display:grid;gap:6px;color:#111}
 .saved-customer small{color:#333}
 .total{font-weight:bold;font-size:19px;color:#111}
