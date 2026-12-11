@@ -49,6 +49,8 @@ export default function EmployeeApp(){
  async function resetPassword(){if(!email.trim())return setMessage('أدخل بريد الموظف أولاً.');const {error}=await supabase.auth.resetPasswordForEmail(email.trim().toLowerCase(),{redirectTo:'https://baqala-alahmari-react.pages.dev/employee'});setMessage(error?'تعذر إرسال رابط الاستعادة: '+error.message:'إذا كان البريد مسجلاً فسيصلك رابط استعادة كلمة المرور.');}
  async function logout(){await supabase.auth.signOut();setSession(null);setStaff(null);setOrders([]);setPassword('');}
 
+ useEffect(()=>{if(!staff)return;const timer=window.setInterval(()=>loadOrders(staff),15000);return()=>window.clearInterval(timer);},[staff]);
+
  async function loadOrders(person=staff){
   if(!person)return;
   const {data,error}=await supabase.from('orders').select('id,customer_name,customer_phone,total,redeemed_balance,status,fulfillment_method,created_at,prepared_at,delivered_at,order_items(product_name,quantity,unit_price,line_total)').eq('staff_id',person.id).in('status',['new','confirmed','ready','completed']).order('created_at',{ascending:false}).limit(100);
