@@ -30,7 +30,7 @@ export default function EmployeeApp(){
  async function verifyEmployee(s){
   setLoading(true);setMessage('');
   const {data,error}=await supabase.from('staff').select('id,name,employee_number,shift_key,start_time,end_time,active,portal_enabled').eq('auth_user_id',s.user.id).eq('active',true).eq('portal_enabled',true).maybeSingle();
-  if(error||!data){await supabase.auth.signOut();setSession(null);setStaff(null);setMessage('هذا الحساب غير مفعّل من الإدارة أو أن الموظف موقوف. راجع المدير.');setLoading(false);return;}
+  if(error||!data){setSession(null);setStaff(null);setMessage('هذا الحساب غير مفعّل من الإدارة أو أن الموظف موقوف. راجع المدير.');setLoading(false);return;}
   setSession(s);setStaff(data);await loadOrders(data);setLoading(false);
  }
 
