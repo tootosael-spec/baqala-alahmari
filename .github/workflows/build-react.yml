@@ -1,0 +1,33 @@
+name: Build Ahmari React App
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/ahmari-react/**'
+      - '.github/workflows/build-react.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/ahmari-react
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: apps/ahmari-react/package.json
+      - run: npm install
+      - run: npm run build
+        env:
+          VITE_SUPABASE_URL: https://ulkfssuwfojjjxeyriug.supabase.co
+          VITE_SUPABASE_ANON_KEY: sb_publishable_EeZ_BUxUHY5AYBzV8gAxKw_lLW2xEqX
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ahmari-react-dist
+          path: apps/ahmari-react/dist
+          if-no-files-found: error
