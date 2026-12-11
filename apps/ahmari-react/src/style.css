@@ -30,3 +30,5 @@ article span{font-size:12px;color:#111}
 .notice{background:#fff;padding:13px;border-radius:10px;margin-top:14px;color:#111}
 footer{text-align:center;color:#111;padding:20px;font-size:13px}
 @media(min-width:700px){main{padding:26px}}
+
+.wallet{display:grid;gap:8px;padding:13px;border:1px solid #b9dfb5;border-radius:12px;background:#f1fbef;color:#111}.wallet b{font-size:17px}.wallet label,.wallet small{font-size:12px;color:#333}.wallet input{width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid #cbd9ca;border-radius:9px;background:#fff;color:#111;font:inherit}
