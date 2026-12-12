@@ -83,3 +83,17 @@ footer{text-align:center;color:#fff;padding:20px;font-size:13px}
 .cart-weight-edit .grams-hint{margin:0}
 
 .grams-hint.grams-error{background:#fff0ed;color:#a52e24;border:1px solid #f2c9c3}
+
+
+/* منع خروج النصوص ومحتويات بطاقات المنتجات عن حدود الشريحة */
+.grid{grid-template-columns:repeat(auto-fill,minmax(min(135px,100%),1fr))}
+article{min-width:0;max-width:100%;overflow:hidden}
+article>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+article>b,article>span{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.cart-line,.cart-line-info{min-width:0;max-width:100%}
+.cart-line-info>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
+@media(max-width:480px){
+ .cart-line{flex-wrap:wrap}
+ .cart-line-info{flex:1 1 100%;width:100%}
+ .cart-remove{align-self:flex-end}
+}
