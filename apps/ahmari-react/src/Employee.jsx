@@ -3,7 +3,7 @@ import { supabase, supabaseReady } from './supabase';
 import { LogOut, RefreshCw, CheckCircle, PackageCheck, Truck, Store, Clock3 } from 'lucide-react';
 import './employee.css';
 
-const money=n=>Number(n||0).toFixed(2);
+const money=n=>Math.round(Number(n)||0).toLocaleString('ar-SA',{maximumFractionDigits:0});
 const statusText={new:'طلب جديد',confirmed:'تم استلام الطلب',ready:'جاهز للاستلام / التوصيل',completed:'مكتمل'};
 const methodText={pickup:'استلام من المحل',delivery:'توصيل للعميل'};
 const normalizePhone=value=>{const d=String(value||'').replace(/\D/g,'');return d.startsWith('05')?'966'+d.slice(1):d.startsWith('5')?'966'+d:d;};
