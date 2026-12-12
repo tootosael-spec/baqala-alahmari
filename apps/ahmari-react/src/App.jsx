@@ -206,21 +206,7 @@ ${message}
           <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{{dates:'🌴',leafy:'🥬',veg:'🥕',fruit:'🍎'}[p.category]||'🥬'}</span>}</div>
           <b>{p.name}</b>
           <span>السعر: {Number(p.price).toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</span>
-          {p.sale_type==='piece'?<div className="purchase-field">
-            <label>العدد (حبة)</label>
-            <div className="qty">
-              <button onClick={()=>setPieces(q=>({...q,[p.id]:Math.max(0,(q[p.id]||0)-1)}))}>−</button>
-              <strong>{pieces[p.id]||0}</strong>
-              <button onClick={()=>setPieces(q=>({...q,[p.id]:Math.min(999,(q[p.id]||0)+1)}))}>+</button>
-            </div>
-          </div>:<div className="purchase-field">
-            <label>المبلغ الذي تريده (ريال)</label>
-            <div className="amount-entry">
-              <input type="text" inputMode="decimal" placeholder="مثلاً 5 أو 10 أو 20" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:e.target.value}))}/>
-              <button type="button" className="clear-amount" aria-label="مسح المبلغ" title="مسح المبلغ" onClick={()=>setAmounts(q=>({...q,[p.id]:''}))}><Trash2 size={16}/> مسح</button>
-            </div>
-            <small className={`grams-hint ${!amounts[p.id]?'grams-empty ':''}${(String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id]))||(isAllowedPurchaseAmount(amounts[p.id])&&Number(amounts[p.id])>0&&Number(p.price)>0&&(Number(amounts[p.id])/Number(p.price)*1000)<200)?'grams-error':''}`} aria-live="polite">{String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])?purchaseAmountError:isAllowedPurchaseAmount(amounts[p.id])&&Number(p.price)>0&&Number(amounts[p.id])>0?((Number(amounts[p.id])/Number(p.price)*1000)<200?'أقل من الحد الأدنى (200 جرام)':'الكمية التقريبية: '+(Number(amounts[p.id])/Number(p.price)*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام'):' '}</small>
-          </div>}
+
         </article>)}</div>
       </section>:null;})}{!filtered.length&&<p className="notice">لا توجد منتجات بهذا الاسم.</p>}</>;})()}
       <section className="shopping-cart" id="shopping-cart">
