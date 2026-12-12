@@ -157,7 +157,7 @@ ${message}
       <input className="product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث عن اسم المنتج…" aria-label="البحث باسم المنتج" />
       <button type="button" className="floating-complaint" onClick={()=>{setComplaintNotice('');setComplaintOpen(true);}} aria-label="إرسال شكوى"><span className="complaint-icon">!</span><span>شكوى</span></button>
       <button type="button" className="floating-cart" onClick={()=>document.getElementById('shopping-cart')?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="الانتقال إلى سلة المشتريات"><ShoppingBasket size={25}/><span className="cart-count">{products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id)).length}</span></button>
-      {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat}>
+      {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat} className={`category-section category-${cat}`}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
         <div className="grid">{items.map(p=><article key={p.id}>
           <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{{dates:'🌴',leafy:'🥬',veg:'🥕',fruit:'🍎'}[p.category]||'🥬'}</span>}</div>
