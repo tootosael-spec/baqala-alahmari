@@ -196,7 +196,7 @@ export default function App() {
   function updateBudgetAllocation(product,value){
     const raw=String(value??'').replace(/[^0-9.]/g,'');
     const dot=raw.indexOf('.');
-    const clean=dot<0?raw:raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\\./g,'');
+    const clean=dot<0?raw:raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\./g,'');
     const otherSpent=products.reduce((sum,item)=>item.id===product.id?sum:sum+allocatedSpend(item,customAllocations[item.id]),0);
     const available=Math.max(0,(Number(customBudget)||0)-otherSpent);
     if(clean.trim()!==''&&Number(clean)>available+0.000001){
@@ -212,11 +212,11 @@ export default function App() {
     if(!selected.length){setBudgetNotice('اختر منتجاً واحداً على الأقل وحدد المبلغ المخصص له.');return;}
     const invalid=selected.filter(p=>{
       const amount=Number(customAllocations[p.id])||0;
-      if(p.sale_type==='piece')return !(Number(p.price)>0)||Math.floor((amount+1e-9)/Number(p.price))<1;
+      if(p.sale_type==='piece')return !isAllowedPurchaseAmount(customAllocations[p.id])||!(Number(p.price)>0)||Math.floor((amount+1e-9)/Number(p.price))<1;
       return !isAllowedPurchaseAmount(customAllocations[p.id])||!(Number(p.price)>0)||(amount/Number(p.price)*1000)<200;
     });
     if(invalid.length){
-      setBudgetNotice(invalid.map(p=>p.sale_type==='piece'?'المبلغ المخصص لـ '+p.name+' لا يكفي لشراء حبة واحدة.':'تحقق من مبلغ '+p.name+'؛ يجب أن يكون بربع ريال على الأقل وبكمية لا تقل عن 200 جرام.').join(' '));
+      setBudgetNotice(invalid.map(p=>p.sale_type==='piece'?'تحقق من مبلغ '+p.name+'؛ يجب أن يكون بربع ريال، وأن يكفي لشراء حبة واحدة على الأقل.':'تحقق من مبلغ '+p.name+'؛ يجب أن يكون بربع ريال على الأقل وبكمية لا تقل عن 200 جرام.').join(' '));
       return;
     }
     if(customBudgetRemaining< -0.000001){setBudgetNotice('تجاوزت الميزانية المحددة. خفّض المبالغ حتى يصبح المتبقي صفراً أو أكثر.');return;}
@@ -362,7 +362,7 @@ ${message}
         {budgetStep===1?<>
           <p className="budget-intro">أدخل المبلغ الذي تريد التسوق به، وبعدها اختر المنتجات وحدد نصيب كل منتج من الميزانية.</p>
           <label className="budget-label" htmlFor="custom-budget-value">ميزانيتك بالريال</label>
-          <div className="budget-entry"><input id="custom-budget-value" type="text" inputMode="decimal" value={customBudget} onChange={e=>{const raw=e.target.value.replace(/[^0-9.]/g,'');const dot=raw.indexOf('.');setCustomBudget(dot<0?raw:raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\\./g,''));setBudgetNotice('');}} placeholder="مثلاً 50.00"/><span>ريال</span></div>
+          <div className="budget-entry"><input id="custom-budget-value" type="text" inputMode="decimal" value={customBudget} onChange={e=>{const raw=e.target.value.replace(/[^0-9.]/g,'');const dot=raw.indexOf('.');setCustomBudget(dot<0?raw:raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\./g,''));setBudgetNotice('');}} placeholder="مثلاً 50.00"/><span>ريال</span></div>
           {budgetNotice&&<p className="budget-error" role="alert">{budgetNotice}</p>}
           <button type="button" className="budget-primary" onClick={continueBudgetBuilder}>التالي: اختيار المنتجات</button>
         </>:<>
