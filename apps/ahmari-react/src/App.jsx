@@ -14,9 +14,10 @@ function readSavedCart() {
     const saved=JSON.parse(localStorage.getItem('ahmari_cart_v1')||'{}');
     return {
       pieces:saved&&typeof saved.pieces==='object'&&saved.pieces&&!Array.isArray(saved.pieces)?saved.pieces:{},
-      amounts:saved&&typeof saved.amounts==='object'&&saved.amounts&&!Array.isArray(saved.amounts)?saved.amounts:{}
+      amounts:saved&&typeof saved.amounts==='object'&&saved.amounts&&!Array.isArray(saved.amounts)?saved.amounts:{},
+      weights:saved&&typeof saved.weights==='object'&&saved.weights&&!Array.isArray(saved.weights)?saved.weights:{}
     };
-  } catch { return {pieces:{},amounts:{}}; }
+  } catch { return {pieces:{},amounts:{},weights:{}}; }
 }
 
 function readCustomer() {
@@ -29,6 +30,7 @@ export default function App() {
   const [staff,setStaff]=useState([]);
   const [pieces,setPieces]=useState(()=>readSavedCart().pieces);
   const [amounts,setAmounts]=useState(()=>readSavedCart().amounts);
+  const [weights,setWeights]=useState(()=>readSavedCart().weights);
   const [amountTouched,setAmountTouched]=useState({});
   const [balance,setBalance]=useState(null);
   const [redeemAmount,setRedeemAmount]=useState('0');
@@ -45,9 +47,9 @@ export default function App() {
 
   useEffect(()=>{
     try {
-      localStorage.setItem('ahmari_cart_v1',JSON.stringify({pieces,amounts}));
+      localStorage.setItem('ahmari_cart_v1',JSON.stringify({pieces,amounts,weights}));
     } catch {}
-  },[pieces,amounts]);
+  },[pieces,amounts,weights]);
 
   useEffect(()=>{
     let live=true;
@@ -118,8 +120,8 @@ export default function App() {
 
   const total=useMemo(()=>products.reduce((sum,p)=>{
     const price=Number(p.price)||0;
-    return sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*price:(Number(amounts[p.id])||0));
-  },0),[products,pieces,amounts]);
+    return sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*price:((Number(weights[p.id])||0)>0?(Number(weights[p.id])||0)*price:(Number(amounts[p.id])||0)));
+  },0),[products,pieces,amounts,weights]);
 
   const employee=(()=>{
     const m=new Date().getHours()*60+new Date().getMinutes();
@@ -159,15 +161,15 @@ ${message}
   async function order(){
     if(!customer&&!name.trim())return setNotice('اكتب اسمك أولاً');
     if(!customer&&!/^05\d{8}$/.test(phone))return setNotice('أدخل رقم جوال سعودي صحيح يبدأ بـ 05');
-    const invalidAmounts=products.filter(p=>p.sale_type!=='piece'&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id]));
+    const invalidAmounts=products.filter(p=>p.sale_type!=='piece'&&!(Number(weights[p.id])>0)&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id]));
     if(invalidAmounts.length){setAmountTouched(q=>({...q,...Object.fromEntries(invalidAmounts.map(p=>[p.id,true]))}));return setNotice(purchaseAmountError+' صحح المبلغ في: '+invalidAmounts.map(p=>p.name).join('، '));}
-    const chosen=products.filter(p=>p.sale_type==='piece'?(Number(pieces[p.id])||0)>0:(Number(amounts[p.id])||0)>0);
+    const chosen=products.filter(p=>p.sale_type==='piece'?(Number(pieces[p.id])||0)>0:((Number(weights[p.id])||0)>0||(Number(amounts[p.id])||0)>0));
     if(!chosen.length)return setNotice('اختر المنتجات وحدد العدد أو المبلغ');
-    const underMinimum=chosen.filter(p=>p.sale_type!=='piece'&&Number(p.price)>0&&((Number(amounts[p.id])||0)/Number(p.price)*1000)<200);
+    const underMinimum=chosen.filter(p=>p.sale_type!=='piece'&&!(Number(weights[p.id])>0)&&Number(p.price)>0&&((Number(amounts[p.id])||0)/Number(p.price)*1000)<200);
     if(underMinimum.length){setAmountTouched(q=>({...q,...Object.fromEntries(underMinimum.map(p=>[p.id,true]))}));return setNotice('الحد الأدنى للشراء 200 جرام لكل صنف يُباع بالكيلو. عدّل المبلغ في: '+underMinimum.map(p=>p.name).join('، '));}
     if(!supabaseReady)return setNotice('تعذر الاتصال بالخدمة حالياً');
     const customerName=customer?.name||name.trim(), customerPhone=customer?.phone||phone;
-    const orderTotal=chosen.reduce((sum,p)=>sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*Number(p.price):(Number(amounts[p.id])||0)),0);
+    const orderTotal=chosen.reduce((sum,p)=>sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*Number(p.price):((Number(weights[p.id])||0)>0?(Number(weights[p.id])||0)*Number(p.price):(Number(amounts[p.id])||0))),0);
     if(String(redeemAmount??'').trim()!==''&&!isAllowedPurchaseAmount(redeemAmount))return setNotice('مبلغ الرصيد المسموح فقط هو ريال كامل أو ربع ريال أو نصف ريال أو 75 هللة.');
     if(balance===null&&Number(redeemAmount)>0)return setNotice('انتظر حتى يكتمل تحميل رصيدك ثم أعد المحاولة');
     const requestedRedeem=Math.min(orderTotal,Math.max(0,Number(redeemAmount)||0));
@@ -179,8 +181,8 @@ ${message}
     if(e)return setNotice('فشل حفظ الطلب: '+e.message);
     const rows=chosen.map(p=>{
       const price=Number(p.price)||0;
-      const quantity=p.sale_type==='piece'?(Number(pieces[p.id])||0):(Number(amounts[p.id])||0)/(price||1);
-      const lineTotal=p.sale_type==='piece'?quantity*price:Number(amounts[p.id]);
+      const quantity=p.sale_type==='piece'?(Number(pieces[p.id])||0):((Number(weights[p.id])||0)>0?(Number(weights[p.id])||0):(Number(amounts[p.id])||0)/(price||1));
+      const lineTotal=quantity*price;
       return {order_id:o.id,product_id:String(p.id).startsWith('local-')?null:p.id,product_name:p.name,quantity,unit_price:price,line_total:lineTotal};
     });
     const {error:ie}=await supabase.from('order_items').insert(rows);
@@ -194,8 +196,8 @@ ${message}
           const qty=Number(pieces[p.id])||0;
           return '• '+p.name+' | العدد: '+qty+' حبة | سعر الحبة: '+price.toFixed(2)+' ريال | الإجمالي: '+(qty*price).toFixed(2)+' ريال';
         }
-        const amount=Number(amounts[p.id])||0;
-        const weight=price>0?Math.round(amount/price*1000):0;
+        const amount=(Number(weights[p.id])||0)>0?(Number(weights[p.id])||0)*price:(Number(amounts[p.id])||0);
+        const weight=(Number(weights[p.id])||0)>0?(Number(weights[p.id])||0)*1000:(price>0?Math.round(amount/price*1000):0);
         return '• '+p.name+' | الوزن: '+weight+' جرام | سعر الكيلو: '+price.toFixed(2)+' ريال | السعر: '+amount.toFixed(2)+' ريال';
       });
       const netTotal=Math.max(0,orderTotal-requestedRedeem);
@@ -204,7 +206,7 @@ ${message}
       const timeText=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(orderDate);
       window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('السلام عليكم ورحمة الله وبركاته\n\n🛒 طلب جديد\nالعميل: '+customerName+'\nالجوال: '+customerPhone+'\nتاريخ الطلب: '+dateText+'\nوقت الطلب: '+timeText+' (بتوقيت السعودية)\n\nالأصناف:\n'+lines.join('\n')+'\n\nالإجمالي بعد الخصم: '+netTotal.toFixed(2)+' ريال\n\nيرجى تجهيز الأصناف حسب الكميات والأوزان الموضحة.'),'_blank');
     }
-    setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':'')+'. يُخصم الرصيد وتُضاف المكافأة بعد تأكيد استلام الطلب.');setPieces({});setAmounts({});setRedeemAmount('0');
+    setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':'')+'. يُخصم الرصيد وتُضاف المكافأة بعد تأكيد استلام الطلب.');setPieces({});setAmounts({});setWeights({});setRedeemAmount('0');
   }
 
   return <div className="page" dir="rtl">
@@ -219,7 +221,7 @@ ${message}
       <button type="button" className="floating-cart" onClick={()=>document.getElementById('shopping-cart')?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="الانتقال إلى سلة المشتريات"><ShoppingBasket size={25}/><span className="cart-count">{products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id)).length}</span></button>
       {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat} className={`category-section category-${cat}`}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
-        <div className="grid">{items.map(p=><article key={p.id} role="button" tabIndex={0} aria-label={`إضافة ${p.name} إلى السلة`} onClick={e=>{if(e.target.closest("button,input"))return;if(p.sale_type==="piece"){setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));}else{setAmounts(q=>Object.prototype.hasOwnProperty.call(q,p.id)?q:{...q,[p.id]:""});}}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(p.sale_type==="piece"){setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));}else{setAmounts(q=>Object.prototype.hasOwnProperty.call(q,p.id)?q:{...q,[p.id]:""});}}}}>
+        <div className="grid">{items.map(p=><article key={p.id} role="button" tabIndex={0} aria-label={`إضافة ${p.name} إلى السلة`} onClick={e=>{if(e.target.closest("button,input"))return;if(p.sale_type==="piece"){setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));}else{setWeights(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));setAmounts(q=>({...q,[p.id]:''}));}}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(p.sale_type==="piece"){setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));}else{setAmounts(q=>Object.prototype.hasOwnProperty.call(q,p.id)?q:{...q,[p.id]:""});}}}}>
           <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{{dates:'🌴',leafy:'🥬',veg:'🥕',fruit:'🍎'}[p.category]||'🥬'}</span>}</div>
           <b>{p.name}</b>
           <span>السعر: {Number(p.price).toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</span>
@@ -228,7 +230,7 @@ ${message}
       </section>:null;})}{!filtered.length&&<p className="notice">لا توجد منتجات بهذا الاسم.</p>}</>;})()}
       <section className="shopping-cart" id="shopping-cart">
         <h2><ShoppingBasket size={21}/> سلة مشترياتك</h2>
-        {(()=>{const chosen=products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id));return chosen.length?<div className="cart-lines">{chosen.map(p=>{const price=Number(p.price)||0;const piece=p.sale_type==='piece';const qty=piece?(Number(pieces[p.id])||0):(Number(amounts[p.id])||0)/(price||1);const line=piece?qty*price:Number(amounts[p.id]);return <div className="cart-line" key={p.id}><div className="cart-line-info"><b>{p.name}</b><span>{piece?'سعر الحبة: '+price.toFixed(2)+' ريال': 'سعر الكيلو: '+price.toFixed(2)+' ريال'}</span><div className="cart-edit">{piece?<><label>العدد</label><div className="cart-qty"><button type="button" onClick={()=>setPieces(q=>({...q,[p.id]:Math.max(0,(Number(q[p.id])||0)-1)}))}>−</button><strong>{qty}</strong><button type="button" onClick={()=>setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}))}>+</button></div></>:<><label>قيمة الشراء (ريال)</label><div className="cart-weight-edit"><input className="cart-amount-input" type="text" inputMode="decimal" aria-invalid={!!amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])} value={amounts[p.id]??''} onChange={e=>{const raw=e.target.value.replace(/[^0-9.]/g,'');const dot=raw.indexOf('.');const value=dot<0?raw:raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\./g,'');setAmounts(q=>({...q,[p.id]:value}));setAmountTouched(q=>({...q,[p.id]:false}));}} onBlur={()=>setAmountTouched(q=>({...q,[p.id]:true}))}/><small className={`grams-hint ${amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])?'grams-error':amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&Number(amounts[p.id])>0&&price>0&&(line/price*1000)<200?'grams-error':''}`}>{amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])?purchaseAmountError:amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&Number(amounts[p.id])>0&&price>0&&(line/price*1000)<200?'أقل من الحد الأدنى (200 جرام)':String(amounts[p.id]??'').trim()!==''&&Number(amounts[p.id])>0&&price>0?'≈ '+(line/price*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام':' '}</small></div></>}</div><strong>الإجمالي: {line.toFixed(2)} ريال</strong></div><button type="button" className="cart-remove" onClick={()=>{const setter=piece?setPieces:setAmounts;setter(q=>{const next={...q};delete next[p.id];return next;});}}><Trash2 size={16}/> إزالة</button></div>})}</div>:<p className="empty-cart">سلتك فارغة. اختر المنتجات وأضف الكمية أو المبلغ.</p>})()}
+        {(()=>{const chosen=products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id));return chosen.length?<div className="cart-lines">{chosen.map(p=>{const price=Number(p.price)||0;const piece=p.sale_type==='piece';const kg=Number(weights[p.id])||0;const qty=piece?(Number(pieces[p.id])||0):(kg>0?kg:(Number(amounts[p.id])||0)/(price||1));const line=piece?qty*price:(kg>0?kg*price:Number(amounts[p.id]));return <div className="cart-line" key={p.id}><div className="cart-line-info"><b>{p.name}</b><span>{piece?'سعر الحبة: '+price.toFixed(2)+' ريال': 'سعر الكيلو: '+price.toFixed(2)+' ريال'}</span><div className="cart-edit">{piece?<><label>العدد</label><div className="cart-qty"><button type="button" onClick={()=>setPieces(q=>({...q,[p.id]:Math.max(0,(Number(q[p.id])||0)-1)}))}>−</button><strong>{qty}</strong><button type="button" onClick={()=>setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}))}>+</button></div></>:<><label>الكمية بالكيلو</label><div className="cart-qty"><button type="button" onClick={()=>{setWeights(q=>({...q,[p.id]:Math.max(0,(Number(q[p.id])||0)-1)}));setAmounts(q=>({...q,[p.id]:''}));}}>−</button><strong>{kg>0?kg+' كيلو':'—'}</strong><button type="button" onClick={()=>{setWeights(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));setAmounts(q=>({...q,[p.id]:''}));}}>+</button></div><label>أو قيمة الشراء (ريال)</label><div className="cart-weight-edit"><input className="cart-amount-input" type="text" inputMode="decimal" aria-invalid={!!amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])} value={amounts[p.id]??''} onChange={e=>{const raw=e.target.value.replace(/[^0-9.]/g,'');const dot=raw.indexOf('.');const value=dot<0?raw:raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\./g,'');setAmounts(q=>({...q,[p.id]:value}));setWeights(q=>({...q,[p.id]:0}));setAmountTouched(q=>({...q,[p.id]:false}));}} onBlur={()=>setAmountTouched(q=>({...q,[p.id]:true}))}/><small className={`grams-hint ${amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])?'grams-error':amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&Number(amounts[p.id])>0&&price>0&&(line/price*1000)<200?'grams-error':''}`}>{amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])?purchaseAmountError:amountTouched[p.id]&&String(amounts[p.id]??'').trim()!==''&&Number(amounts[p.id])>0&&price>0&&(line/price*1000)<200?'أقل من الحد الأدنى (200 جرام)':String(amounts[p.id]??'').trim()!==''&&Number(amounts[p.id])>0&&price>0?'≈ '+(line/price*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام':' '}</small></div></>}</div><strong>الإجمالي: {line.toFixed(2)} ريال</strong></div><button type="button" className="cart-remove" onClick={()=>{if(piece){setPieces(q=>{const next={...q};delete next[p.id];return next;});}else{setAmounts(q=>{const next={...q};delete next[p.id];return next;});setWeights(q=>{const next={...q};delete next[p.id];return next;});}}}><Trash2 size={16}/> إزالة</button></div>})}</div>:<p className="empty-cart">سلتك فارغة. اختر المنتجات وأضف الكمية أو المبلغ.</p>})()}
         <div className="cart-grand-total"><span>إجمالي المشتريات</span><strong>{total.toFixed(2)} ريال</strong></div>
       </section>
       <section className="customer">
