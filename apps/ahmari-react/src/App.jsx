@@ -71,7 +71,6 @@ export default function App() {
   const [customAllocations,setCustomAllocations]=useState({});
   const [budgetNotice,setBudgetNotice]=useState('');
   const [budgetProductSearch,setBudgetProductSearch]=useState('');
-  const [showWelcome,setShowWelcome]=useState(()=>{try{const saved=readCustomer();return saved?.phone?localStorage.getItem('ahmari_welcome_gift_seen_'+saved.phone)!=='yes':localStorage.getItem('ahmari_welcome_intro_seen_v1')!=='yes';}catch{return true;}});
 
   useEffect(()=>{
     try {
@@ -204,9 +203,6 @@ export default function App() {
     return()=>clearTimeout(timer);
   },[cartToast]);
 
-  function closeWelcome(){const activePhone=customer?.phone||phone;try{localStorage.setItem('ahmari_welcome_intro_seen_v1','yes');if(/^05\d{8}$/.test(activePhone)){localStorage.setItem('ahmari_welcome_gift_seen_'+activePhone,'yes');if(!localStorage.getItem('ahmari_welcome_first_phone'))localStorage.setItem('ahmari_welcome_first_phone',activePhone);}}catch{}setShowWelcome(false);}
-
-  useEffect(()=>{if(!/^05\d{8}$/.test(phone)||showWelcome)return;try{const first=localStorage.getItem('ahmari_welcome_first_phone');const seen=localStorage.getItem('ahmari_welcome_gift_seen_'+phone)==='yes';if(!first){localStorage.setItem('ahmari_welcome_first_phone',phone);localStorage.setItem('ahmari_welcome_gift_seen_'+phone,'yes');}else if(first!==phone&&!seen){setShowWelcome(true);}}catch{}},[phone,showWelcome]);
 
   function openBudgetBuilder(){
     setCustomBudget('');
@@ -485,24 +481,6 @@ ${message}
         <button type="button" className="complaint-send" onClick={sendComplaint}><Phone size={18}/> إرسال الشكوى</button>
         <button type="button" className="complaint-cancel" onClick={()=>setComplaintOpen(false)}>إلغاء</button>
         <small className="complaint-privacy">شكراً لمساعدتنا على تحسين خدمتنا 🌿</small>
-      </div>
-    </div>}
-    {showWelcome&&<div className="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
-      <div className="welcome-modal">
-        <div className="welcome-confetti" aria-hidden="true">✨ 🎉 ✨</div>
-        <div className="welcome-gift" aria-hidden="true">🎁</div>
-        <p className="welcome-kicker">هدية ترحيبية من تموينات الأحمري</p>
-        <h2 id="welcome-title">مفاجأة! رصيدك الافتتاحي وصل</h2>
-        <div className="welcome-amount">5 <small>ريال</small></div>
-        <p className="welcome-description">أهديناك 5 ريالات رصيداً في محفظتك لتبدأ التسوق معنا.</p>
-        <div className="welcome-how">
-          <b>كيف تستفيد من متجرك؟</b>
-          <p>١. اختر المنتجات وحدد العدد أو المبلغ الذي يناسبك.</p>
-          <p>٢. اكسب مكافأة 5٪ من مشترياتك بعد تأكيد استلام الطلب.</p>
-          <p>٣. استخدم رصيدك في أي طلب قادم، ويُخصم من إجمالي الفاتورة.</p>
-        </div>
-        <button type="button" className="welcome-start" onClick={closeWelcome}>ابدأ التسوق واستمتع بهديتك</button>
-        <small className="welcome-once">هذه المفاجأة تظهر لك مرة واحدة فقط.</small>
       </div>
     </div>}
     <footer>خضار تموينات الأحمري · حي المنار</footer>
