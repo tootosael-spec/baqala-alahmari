@@ -244,3 +244,12 @@ h1,main>p,footer{color:#17251c}
 .budget-secondary{width:100%;margin-top:7px;padding:10px;border:1px solid #e7dfc3;border-radius:11px;background:#fff;color:#67561b;font:inherit;font-size:12px;cursor:pointer}
 .budget-footnote{display:block;margin-top:10px;text-align:center;color:#879083;font-size:10px;line-height:1.6}
 @media(max-width:380px){.budget-modal{padding:21px 13px 13px}.budget-product-input input{width:66px}.budget-products{max-height:31dvh}}
+
+/* تمرير داخلي لسلة المشتريات مع إبقاء الإجمالي ظاهراً أسفلها */
+.shopping-cart{display:flex;flex-direction:column;min-height:0}
+.cart-lines{max-height:min(42vh,380px);overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;padding-inline-end:4px}
+.cart-grand-total{position:relative;flex:none;margin-top:12px}
+@media(max-width:480px){
+ .cart-lines{max-height:38vh;max-height:38dvh}
+ .cart-grand-total{margin-top:10px}
+}
