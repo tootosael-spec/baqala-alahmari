@@ -117,3 +117,24 @@ article>b,article>span,article label{white-space:normal;overflow-wrap:anywhere;l
  .grid article .clear-amount{min-width:56px;padding-inline:6px;font-size:12px}
  .grid article .grams-hint{font-size:10px;padding-inline:4px}
 }
+
+
+/* نافذة الهدية الترحيبية */
+.welcome-overlay{position:fixed;inset:0;z-index:3000;display:flex;align-items:center;justify-content:center;padding:16px;background:rgba(3,22,13,.78);backdrop-filter:blur(5px);animation:welcomeFade .35s ease both}
+.welcome-modal{position:relative;width:min(100%,420px);max-height:calc(100vh - 32px);overflow:auto;padding:24px 20px 20px;border:2px solid #e8c96b;border-radius:25px;background:linear-gradient(160deg,#fffdf4 0%,#fff 48%,#f0faee 100%);color:#173b27;text-align:center;box-shadow:0 18px 65px #0008;animation:welcomePop .5s cubic-bezier(.2,.85,.25,1.15) both}
+.welcome-confetti{font-size:25px;letter-spacing:8px;margin-bottom:3px;animation:welcomeSparkle 1.8s ease-in-out infinite}
+.welcome-gift{width:72px;height:72px;margin:0 auto 8px;display:grid;place-items:center;border-radius:22px;background:#fff2c9;font-size:42px;box-shadow:0 5px 18px #b88a2530}
+.welcome-kicker{margin:7px 0;color:#8a6417;font-size:13px;font-weight:700}
+.welcome-modal h2{margin:6px 0 4px;color:#17482b;font-size:21px;line-height:1.5}
+.welcome-amount{display:inline-flex;align-items:baseline;gap:7px;margin:9px auto;padding:2px 20px 7px;border-radius:16px;background:#e3f4df;color:#14552d;font-size:48px;font-weight:900;line-height:1.2;direction:ltr}
+.welcome-amount small{font-size:18px;font-weight:700}
+.welcome-description{margin:5px 0 14px;color:#3f5846;font-size:14px;line-height:1.8}
+.welcome-how{padding:13px 14px;border:1px solid #dcebd6;border-radius:14px;background:#f7fbf4;text-align:right}
+.welcome-how>b{display:block;margin-bottom:7px;color:#17482b;font-size:14px}
+.welcome-how p{margin:6px 0;color:#354b3b;font-size:12px;line-height:1.7}
+.welcome-start{width:100%;margin-top:15px;padding:13px 12px;border:0;border-radius:13px;background:linear-gradient(100deg,#1c6b3a,#76bd55);color:#fff;font:inherit;font-size:15px;font-weight:800;box-shadow:0 5px 14px #1c6b3a35;cursor:pointer}
+.welcome-once{display:block;margin-top:10px;color:#788579;font-size:11px}
+@keyframes welcomeFade{from{opacity:0}to{opacity:1}}
+@keyframes welcomePop{from{opacity:0;transform:translateY(25px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes welcomeSparkle{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.welcome-overlay,.welcome-modal,.welcome-confetti{animation:none}}
