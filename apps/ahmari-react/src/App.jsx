@@ -149,6 +149,15 @@ export default function App() {
     return sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*price:((Number(weights[p.id])||0)>0?(Number(weights[p.id])||0)*price:(Number(amounts[p.id])||0)));
   },0),[products,pieces,amounts,weights]);
 
+  useEffect(()=>{
+    if(balance===null)return;
+    setRedeemAmount(current=>{
+      if(String(current??'').trim()==='')return current;
+      const maximum=Math.max(0,Math.floor(Math.min(Number(balance)||0,Number(total)||0)));
+      return String(Math.min(Number(current)||0,maximum));
+    });
+  },[balance,total]);
+
   const employee=(()=>{
     const m=new Date().getHours()*60+new Date().getMinutes();
     return staff.find(s=>{
@@ -349,7 +358,7 @@ ${message}
           <input value={name} onChange={e=>setName(e.target.value)} placeholder="اسم العميل"/>
           <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال 05xxxxxxxx" maxLength="10" inputMode="tel"/>
         </>}
-        {(customer||/^05\d{8}$/.test(phone))&&<div className="wallet"><b>رصيد مشترياتك: {balance===null?'جار تحميل الرصيد…':formatRiyals(balance)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="text" inputMode="numeric" aria-invalid={String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)} value={redeemAmount} onChange={e=>{const value=e.target.value.replace(/[^0-9]/g,'');const amount=value===''?'':String(Math.min(Number(value)||0,balance===null?Number.MAX_SAFE_INTEGER:Math.max(0,Math.floor(Number(balance)||0))));setRedeemAmount(amount);}} /><small className={String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)?'grams-error':''}>{String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)?'المبلغ المسموح ريال صحيح فقط دون كسور.':''}</small></div>}
+        {(customer||/^05\d{8}$/.test(phone))&&<div className="wallet"><b>رصيد مشترياتك: {balance===null?'جار تحميل الرصيد…':formatRiyals(balance)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="text" inputMode="numeric" aria-invalid={String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)} value={redeemAmount} onChange={e=>{const value=e.target.value.replace(/[^0-9]/g,'');const amount=value===''?'':String(Math.min(Number(value)||0,balance===null?Number.MAX_SAFE_INTEGER:Math.max(0,Math.floor(Math.min(Number(balance)||0,Number(total)||0)))));setRedeemAmount(amount);}} /><small className={String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)?'grams-error':''}>{String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)?'المبلغ المسموح ريال صحيح فقط دون كسور.':''}</small></div>}
         <div className="total">الإجمالي: {formatRiyals(total)} ريال</div>
         {(customer||/^05\d{8}$/.test(phone))&&Number(redeemAmount)>0&&<div className="total">المتبقي بعد الرصيد: {formatRiyals(Math.max(0,total-Math.min(total,Number(redeemAmount)||0)))} ريال</div>}
         <small>تُضاف مكافأة 5% بعد تأكيد استلام الطلب من المحل.</small>
