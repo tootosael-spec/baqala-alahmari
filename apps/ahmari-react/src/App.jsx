@@ -19,7 +19,7 @@ export default function App() {
   const [staff,setStaff]=useState([]);
   const [pieces,setPieces]=useState({});
   const [amounts,setAmounts]=useState({});
-  const [balance,setBalance]=useState(0);
+  const [balance,setBalance]=useState(null);
   const [redeemAmount,setRedeemAmount]=useState('0');
   const [customer,setCustomer]=useState(readCustomer);
   const [name,setName]=useState(()=>readCustomer()?.name||'');
@@ -83,11 +83,20 @@ export default function App() {
   const walletPhone=customer?.phone||phone;
   useEffect(()=>{
     if(!/^05\d{8}$/.test(walletPhone)||!supabaseReady){setBalance(0);return;}
-    let live=true;
-    supabase.rpc('get_customer_balance',{p_phone:walletPhone}).then(({data,error})=>{
-      if(live&&!error)setBalance(Number(data)||0);
+    let live=true, timer;
+    setBalance(null);
+    const request=supabase.rpc('get_customer_balance',{p_phone:walletPhone});
+    const timeout=new Promise((_,reject)=>{
+      timer=setTimeout(()=>reject(new Error('تأخر تحميل رصيدك. حاول إعادة المحاولة.')),12000);
     });
-    return()=>{live=false;};
+    Promise.race([request,timeout]).then(({data,error})=>{
+      if(!live)return;
+      if(error){setBalance(null);setNotice('تعذر تحميل رصيدك حالياً: '+error.message);}
+      else setBalance(Number(data)||0);
+    }).catch(error=>{
+      if(live){setBalance(null);setNotice(error?.message||'تعذر تحميل رصيدك حالياً.');}
+    }).finally(()=>clearTimeout(timer));
+    return()=>{live=false;clearTimeout(timer);};
   },[walletPhone]);
 
   const total=useMemo(()=>products.reduce((sum,p)=>{
@@ -143,6 +152,7 @@ ${message}
     const customerName=customer?.name||name.trim(), customerPhone=customer?.phone||phone;
     const orderTotal=chosen.reduce((sum,p)=>sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*Number(p.price):(Number(amounts[p.id])||0)),0);
     if(String(redeemAmount??'').trim()!==''&&!isAllowedPurchaseAmount(redeemAmount))return setNotice('مبلغ الرصيد المسموح فقط هو ريال كامل أو ربع ريال أو نصف ريال أو 75 هللة.');
+    if(balance===null&&Number(redeemAmount)>0)return setNotice('انتظر حتى يكتمل تحميل رصيدك ثم أعد المحاولة');
     const requestedRedeem=Math.min(orderTotal,Math.max(0,Number(redeemAmount)||0));
     if(requestedRedeem>balance)return setNotice('الرصيد المطلوب أكبر من رصيدك المتاح');
     const {data:o,error:e}=await supabase.from('orders').insert({
@@ -224,7 +234,7 @@ ${message}
           <input value={name} onChange={e=>setName(e.target.value)} placeholder="اسم العميل"/>
           <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال 05xxxxxxxx" maxLength="10" inputMode="tel"/>
         </>}
-        {(customer||/^05\d{8}$/.test(phone))&&<div className="wallet"><b>رصيد مشترياتك: {balance.toFixed(2)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="text" inputMode="decimal" aria-invalid={String(redeemAmount??'').trim()!==''&&!isAllowedPurchaseAmount(redeemAmount)} value={redeemAmount} onChange={e=>setRedeemAmount(e.target.value.replace(/[^0-9.]/g,''))} /><small className={String(redeemAmount??'').trim()!==''&&!isAllowedPurchaseAmount(redeemAmount)?'grams-error':''}>{String(redeemAmount??'').trim()!==''&&!isAllowedPurchaseAmount(redeemAmount)?'المبلغ المسموح فقط هو ريال كامل أو ربع ريال أو نصف ريال أو 75 هللة.':'تستطيع استخدام رصيدك بمبلغ صحيح أو ربع أو نصف أو ثلاثة أرباع الريال.'}</small></div>}
+        {(customer||/^05\d{8}$/.test(phone))&&<div className="wallet"><b>رصيد مشترياتك: {balance===null?'جار تحميل الرصيد…':balance.toFixed(2)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="text" inputMode="decimal" aria-invalid={String(redeemAmount??'').trim()!==''&&!isAllowedPurchaseAmount(redeemAmount)} value={redeemAmount} onChange={e=>setRedeemAmount(e.target.value.replace(/[^0-9.]/g,''))} /><small className={String(redeemAmount??'').trim()!==''&&!isAllowedPurchaseAmount(redeemAmount)?'grams-error':''}>{String(redeemAmount??'').trim()!==''&&!isAllowedPurchaseAmount(redeemAmount)?'المبلغ المسموح فقط هو ريال كامل أو ربع ريال أو نصف ريال أو 75 هللة.':'تستطيع استخدام رصيدك بمبلغ صحيح أو ربع أو نصف أو ثلاثة أرباع الريال.'}</small></div>}
         <div className="total">الإجمالي: {total.toFixed(2)} ريال</div>
         {(customer||/^05\d{8}$/.test(phone))&&Number(redeemAmount)>0&&<div className="total">المتبقي بعد الرصيد: {Math.max(0,total-Math.min(total,Number(redeemAmount)||0)).toFixed(2)} ريال</div>}
         <small>تُضاف مكافأة 5% بعد تأكيد استلام الطلب من المحل.</small>
