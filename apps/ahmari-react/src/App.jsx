@@ -147,6 +147,7 @@ export default function App() {
       </section>
       {notice&&<div className="notice">{notice}</div>}
     </main>
+    <div className="floating-total" role="status" aria-live="polite"><ShoppingBasket size={20}/><span>الإجمالي</span><strong>{total.toFixed(2)} ريال</strong></div>
     <footer>خضار تموينات الأحمري · حي المنار</footer>
   </div>;
 }
