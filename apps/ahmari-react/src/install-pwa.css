@@ -1,0 +1,13 @@
+.pwa-install-fab{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:1200;display:flex;align-items:center;gap:9px;padding:11px 16px 11px 13px;border:0;border-radius:999px;background:linear-gradient(135deg,#176b3a,#218c55);color:#fff;font:700 14px Tahoma,Arial,sans-serif;box-shadow:0 7px 22px #124c3280;cursor:pointer;animation:pwaFabFloat 2.8s ease-in-out infinite}
+.pwa-install-icon{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#ffffff26}
+.pwa-install-fab i{position:absolute;inset:-5px;border:2px solid #238b55;border-radius:999px;opacity:0;animation:pwaFabPulse 2.8s ease-out infinite;pointer-events:none}
+@keyframes pwaFabFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes pwaFabPulse{0%{transform:scale(.96);opacity:.55}75%,100%{transform:scale(1.16);opacity:0}}
+.pwa-install-overlay{position:fixed;inset:0;z-index:1300;background:#0009;display:grid;place-items:center;padding:18px}
+.pwa-install-dialog{position:relative;width:min(100%,390px);padding:25px 20px 20px;background:#fff;color:#17231b;border-radius:20px;box-shadow:0 16px 50px #0003;text-align:center;font-family:Tahoma,Arial,sans-serif}
+.pwa-install-close{position:absolute;top:12px;left:12px;width:34px;height:34px;border:0;border-radius:50%;background:#f0f3f0;color:#333;display:grid;place-items:center}
+.pwa-install-symbol{width:58px;height:58px;margin:0 auto 12px;border-radius:17px;background:#e8f5ec;color:#176b3a;display:grid;place-items:center}
+.pwa-install-dialog h2{font-size:19px;margin:8px 0 10px}
+.pwa-install-dialog p{font-size:14px;line-height:1.9;color:#4d5a51;margin:0 0 18px}
+.pwa-install-confirm{width:100%;border:0;border-radius:11px;padding:12px;background:#176b3a;color:#fff;font:700 14px Tahoma,Arial,sans-serif}
+@media(prefers-reduced-motion:reduce){.pwa-install-fab,.pwa-install-fab i{animation:none}}
