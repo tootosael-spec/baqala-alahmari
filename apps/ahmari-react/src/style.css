@@ -2,7 +2,7 @@
 html,body,#root{min-height:100%;margin:0}
 body{background:#c9efc8;color:#111;font-family:Tahoma,Arial,sans-serif}
 .page{max-width:900px;min-height:100vh;margin:auto;padding-bottom:35px;background:#c9efc8}
-header{background:#a9e6a5;color:#111;padding:25px 20px;border-radius:0 0 24px 24px}
+header{background:#fff;color:#111;padding:25px 20px;border-radius:0 0 24px 24px}
 .brand{font-size:23px;font-weight:bold;display:flex;align-items:center;gap:10px}
 header p{margin:10px 0 0;color:#111}
 main{padding:18px}
