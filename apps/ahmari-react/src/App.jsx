@@ -13,7 +13,7 @@ const fallback = [
 
 function isAllowedPurchaseAmount(value) {
   const amount=String(value??'').trim();
-  return /^(?:\\d+|\\d+\\.(?:00|25|50|75))$/.test(amount);
+  return /^(?:\d+|\d+\\.(?:00|25|50|75))$/.test(amount);
 }
 
 const purchaseAmountError='السعر المسموح فقط هو ربع ريال أو نص ريال أو 75 هللة أو ريال كامل.';
