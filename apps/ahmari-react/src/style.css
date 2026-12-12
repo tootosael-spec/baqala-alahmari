@@ -203,3 +203,11 @@ h1,main>p,footer{color:#17251c}
  .grid article>b{font-size:14px}
  .grid article>span{font-size:12px;padding:7px 4px}
 }
+
+
+/* إشعار انبثاقي أنيق عند إضافة منتج للسلة */
+.cart-toast{position:fixed;z-index:5000;top:18px;left:50%;width:max-content;max-width:calc(100vw - 32px);box-sizing:border-box;transform:translateX(-50%);display:grid;gap:4px;padding:13px 20px;border:1px solid #cfe5cf;border-radius:16px;background:linear-gradient(135deg,#fff 0%,#f1faef 100%);color:#173c27;text-align:center;box-shadow:0 12px 34px #102b1d30;animation:cartToastIn .32s cubic-bezier(.2,.8,.25,1.15) both;pointer-events:none}
+.cart-toast-title{font-size:12px;font-weight:700;color:#4b7654}
+.cart-toast-message{font-size:14px;font-weight:850;line-height:1.5;overflow-wrap:anywhere}
+@keyframes cartToastIn{from{opacity:0;transform:translate(-50%,-16px) scale(.96)}to{opacity:1;transform:translate(-50%,0) scale(1)}}
+@media(prefers-reduced-motion:reduce){.cart-toast{animation:none}}
