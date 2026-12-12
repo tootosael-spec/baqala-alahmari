@@ -1,0 +1,17 @@
+{
+  "id": "/",
+  "name": "متجر تموينات الأحمري",
+  "short_name": "الأحمري",
+  "description": "متجر تموينات الأحمري للخضار والفواكه الطازجة",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f4f6f4",
+  "theme_color": "#17633c",
+  "icons": [
+    { "src": "/pwa-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
