@@ -9,6 +9,16 @@ function isAllowedPurchaseAmount(value) {
 
 const purchaseAmountError='السعر المسموح فقط هو ربع ريال أو نص ريال أو 75 هللة أو ريال كامل.';
 
+function readSavedCart() {
+  try {
+    const saved=JSON.parse(localStorage.getItem('ahmari_cart_v1')||'{}');
+    return {
+      pieces:saved&&typeof saved.pieces==='object'&&saved.pieces&&!Array.isArray(saved.pieces)?saved.pieces:{},
+      amounts:saved&&typeof saved.amounts==='object'&&saved.amounts&&!Array.isArray(saved.amounts)?saved.amounts:{}
+    };
+  } catch { return {pieces:{},amounts:{}}; }
+}
+
 function readCustomer() {
   try { const saved=localStorage.getItem('ahmari_customer'); return saved?JSON.parse(saved):null; }
   catch { return null; }
@@ -17,8 +27,8 @@ function readCustomer() {
 export default function App() {
   const [products,setProducts]=useState([]);
   const [staff,setStaff]=useState([]);
-  const [pieces,setPieces]=useState({});
-  const [amounts,setAmounts]=useState({});
+  const [pieces,setPieces]=useState(()=>readSavedCart().pieces);
+  const [amounts,setAmounts]=useState(()=>readSavedCart().amounts);
   const [amountTouched,setAmountTouched]=useState({});
   const [balance,setBalance]=useState(null);
   const [redeemAmount,setRedeemAmount]=useState('0');
@@ -32,6 +42,12 @@ export default function App() {
   const [complaintText,setComplaintText]=useState('');
   const [complaintNotice,setComplaintNotice]=useState('');
   const [showWelcome,setShowWelcome]=useState(()=>{try{const saved=readCustomer();return saved?.phone?localStorage.getItem('ahmari_welcome_gift_seen_'+saved.phone)!=='yes':localStorage.getItem('ahmari_welcome_intro_seen_v1')!=='yes';}catch{return true;}});
+
+  useEffect(()=>{
+    try {
+      localStorage.setItem('ahmari_cart_v1',JSON.stringify({pieces,amounts}));
+    } catch {}
+  },[pieces,amounts]);
 
   useEffect(()=>{
     let live=true;
