@@ -81,7 +81,7 @@ export default function EmployeeApp(){
   const next=Number(raw);
   if(!Number.isSafeInteger(next)){setMessage('السعر المدخل غير صالح.');return;}
   if(next===Number(product.price)){setMessage('السعر لم يتغير.');return;}
-  const accepted=window.confirm('تأكيد تغيير سعر '+product.name+'؟\\nالسعر السابق: '+money(product.price)+' ريال\\nالسعر الجديد: '+money(next)+' ريال');
+  const accepted=window.confirm('تأكيد تغيير سعر '+product.name+'؟\nالسعر السابق: '+money(product.price)+' ريال\nالسعر الجديد: '+money(next)+' ريال');
   if(!accepted)return;
   setPriceBusy(product.id);setMessage('');
   const {data,error}=await supabase.rpc('set_product_price_by_staff',{p_product_id:product.id,p_new_price:next});
