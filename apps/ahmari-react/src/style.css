@@ -138,3 +138,28 @@ article>b,article>span,article label{white-space:normal;overflow-wrap:anywhere;l
 @keyframes welcomePop{from{opacity:0;transform:translateY(25px) scale(.88)}to{opacity:1;transform:translateY(0) scale(1)}}
 @keyframes welcomeSparkle{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-4px) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.welcome-overlay,.welcome-modal,.welcome-confetti{animation:none}}
+
+
+/* زر الشكاوى العائم ونافذة إرسال الشكوى */
+.floating-complaint{position:fixed;z-index:1101;left:25px;bottom:94px;width:48px;height:48px;border:2px solid #fff;border-radius:50%;background:#d92727;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 5px 20px #0008;cursor:pointer;font:inherit;font-size:9px;font-weight:800;line-height:1.1;animation:complaintFloat 2.4s ease-in-out infinite}
+.complaint-icon{display:grid;place-items:center;width:19px;height:19px;margin-bottom:1px;border:1.5px solid #fff;border-radius:50%;font-size:14px;font-weight:900}
+@keyframes complaintFloat{0%,100%{translate:0 0}50%{translate:0 -5px}}
+.complaint-overlay{position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(10,22,16,.78);backdrop-filter:blur(5px);animation:welcomeFade .25s ease both}
+.complaint-modal{position:relative;width:min(100%,430px);max-height:calc(100dvh - 28px);overflow:auto;padding:24px 20px 18px;border:1px solid #f0d5d2;border-radius:24px;background:linear-gradient(155deg,#fff 0%,#fffafa 60%,#fff4f2 100%);color:#202a24;box-shadow:0 20px 65px #0008;text-align:right;animation:welcomePop .35s ease both}
+.complaint-close{position:absolute;top:12px;left:12px;width:34px;height:34px;border:1px solid #f0d8d5;border-radius:50%;background:#fff;color:#8f302b;font-size:24px;line-height:1;cursor:pointer}
+.complaint-symbol{width:58px;height:58px;margin:0 auto 8px;display:grid;place-items:center;border-radius:18px;background:#ffeBe8;color:#c52b27;font-size:29px}
+.complaint-kicker{text-align:center;margin:4px 0;color:#b34a43;font-size:12px;font-weight:800}
+.complaint-modal h2{text-align:center;margin:4px 0 7px;color:#7e211e;font-size:23px}
+.complaint-intro{text-align:center;margin:0 auto 16px;max-width:330px;color:#626b65;font-size:13px;line-height:1.8}
+.complaint-customer{display:grid;gap:4px;margin-bottom:14px;padding:12px 14px;border:1px solid #f2dfdc;border-radius:13px;background:#fff;color:#343d37}
+.complaint-customer span{font-size:11px;color:#8c7774}.complaint-customer b{font-size:14px}.complaint-customer small{font-size:11px;color:#68716b}
+.complaint-label{display:block;margin:0 0 7px;color:#333;font-size:13px;font-weight:800}
+.complaint-modal textarea{display:block;width:100%;min-height:112px;max-height:180px;resize:vertical;padding:12px;border:1.5px solid #e4cbc7;border-radius:13px;background:#fff;color:#222;font:inherit;font-size:14px;line-height:1.7;outline:none}
+.complaint-modal textarea:focus{border-color:#c94a43;box-shadow:0 0 0 3px #c94a4318}
+.complaint-modal textarea::placeholder{color:#a59a97}
+.complaint-bottom{display:flex;justify-content:space-between;gap:8px;margin:6px 2px 12px;color:#8b8581;font-size:10px}
+.complaint-error{margin:0 0 10px;padding:9px 11px;border-radius:9px;background:#fff0ed;color:#a52e24;font-size:12px}
+.complaint-send{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,#bd2828,#e34b40);color:#fff;font:inherit;font-size:15px;font-weight:800;box-shadow:0 5px 14px #bd282833;cursor:pointer}
+.complaint-cancel{width:100%;margin-top:8px;padding:10px;border:1px solid #ead8d5;border-radius:11px;background:#fff;color:#655b58;font:inherit;font-size:13px;cursor:pointer}
+.complaint-privacy{display:block;margin-top:12px;text-align:center;color:#8a938c;font-size:10px}
+@media(prefers-reduced-motion:reduce){.floating-complaint{animation:none}}
