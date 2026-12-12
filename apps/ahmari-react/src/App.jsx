@@ -11,6 +11,13 @@ const fallback = [
   ['شمام','fruit',7],['كيوي','fruit',11],['كمثرى','fruit',9],['رمان','fruit',10]
 ].map((p,i)=>({id:'local-'+i,name:p[0],category:p[1],price:p[2],sale_type:'kg'}));
 
+function isAllowedPurchaseAmount(value) {
+  const amount=String(value??'').trim();
+  return /^(?:\\d+|\\d+\\.(?:00|25|50|75))$/.test(amount);
+}
+
+const purchaseAmountError='السعر المسموح فقط هو ربع ريال أو نص ريال أو 75 هللة أو ريال كامل.';
+
 function readCustomer() {
   try { const saved=localStorage.getItem('ahmari_customer'); return saved?JSON.parse(saved):null; }
   catch { return null; }
@@ -73,6 +80,8 @@ export default function App() {
   async function order(){
     if(!customer&&!name.trim())return setNotice('اكتب اسمك أولاً');
     if(!customer&&!/^05\d{8}$/.test(phone))return setNotice('أدخل رقم جوال سعودي صحيح يبدأ بـ 05');
+    const invalidAmounts=products.filter(p=>p.sale_type!=='piece'&&String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id]));
+    if(invalidAmounts.length)return setNotice(purchaseAmountError+' صحح المبلغ في: '+invalidAmounts.map(p=>p.name).join('، '));
     const chosen=products.filter(p=>p.sale_type==='piece'?(Number(pieces[p.id])||0)>0:(Number(amounts[p.id])||0)>0);
     if(!chosen.length)return setNotice('اختر المنتجات وحدد العدد أو المبلغ');
     const underMinimum=chosen.filter(p=>p.sale_type!=='piece'&&Number(p.price)>0&&((Number(amounts[p.id])||0)/Number(p.price)*1000)<200);
@@ -133,13 +142,13 @@ export default function App() {
               <input type="text" inputMode="decimal" placeholder="مثلاً 5 أو 10 أو 20" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:e.target.value}))}/>
               <button type="button" className="clear-amount" aria-label="مسح المبلغ" title="مسح المبلغ" onClick={()=>setAmounts(q=>({...q,[p.id]:''}))}><Trash2 size={16}/> مسح</button>
             </div>
-            <small className={`grams-hint ${!amounts[p.id]?'grams-empty ':''}${Number(p.price)>0&&Number(amounts[p.id])>0&&(Number(amounts[p.id])/Number(p.price)*1000)<200?'grams-error':''}`} aria-live="polite">{Number(p.price)>0&&Number(amounts[p.id])>0?((Number(amounts[p.id])/Number(p.price)*1000)<200?'أقل من الحد الأدنى (200 جرام)':'الكمية التقريبية: '+(Number(amounts[p.id])/Number(p.price)*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام'):' '}</small>
+            <small className={`grams-hint ${!amounts[p.id]?'grams-empty ':''}${(String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id]))||(isAllowedPurchaseAmount(amounts[p.id])&&Number(amounts[p.id])>0&&Number(p.price)>0&&(Number(amounts[p.id])/Number(p.price)*1000)<200)?'grams-error':''}`} aria-live="polite">{String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])?purchaseAmountError:isAllowedPurchaseAmount(amounts[p.id])&&Number(p.price)>0&&Number(amounts[p.id])>0?((Number(amounts[p.id])/Number(p.price)*1000)<200?'أقل من الحد الأدنى (200 جرام)':'الكمية التقريبية: '+(Number(amounts[p.id])/Number(p.price)*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام'):' '}</small>
           </div>}
         </article>)}</div>
       </section>:null;})}{!filtered.length&&<p className="notice">لا توجد منتجات بهذا الاسم.</p>}</>;})()}
       <section className="shopping-cart" id="shopping-cart">
         <h2><ShoppingBasket size={21}/> سلة مشترياتك</h2>
-        {(()=>{const chosen=products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id));return chosen.length?<div className="cart-lines">{chosen.map(p=>{const price=Number(p.price)||0;const piece=p.sale_type==='piece';const qty=piece?(Number(pieces[p.id])||0):(Number(amounts[p.id])||0)/(price||1);const line=piece?qty*price:Number(amounts[p.id]);return <div className="cart-line" key={p.id}><div className="cart-line-info"><b>{p.name}</b><span>{piece?'سعر الحبة: '+price.toFixed(2)+' ريال': 'سعر الكيلو: '+price.toFixed(2)+' ريال'}</span><div className="cart-edit">{piece?<><label>العدد</label><div className="cart-qty"><button type="button" onClick={()=>setPieces(q=>({...q,[p.id]:Math.max(0,(Number(q[p.id])||0)-1)}))}>−</button><strong>{qty}</strong><button type="button" onClick={()=>setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}))}>+</button></div></>:<><label>قيمة الشراء (ريال)</label><div className="cart-weight-edit"><input className="cart-amount-input" type="text" inputMode="decimal" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:e.target.value.replace(/[^0-9.]/g,'')}))}/>{price>0&&<small className={`grams-hint ${(line/price*1000)<200?'grams-error':''}`}>{(line/price*1000)<200?'أقل من الحد الأدنى (200 جرام)':'≈ '+(line/price*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام'}</small>}</div></>}</div><strong>الإجمالي: {line.toFixed(2)} ريال</strong></div><button type="button" className="cart-remove" onClick={()=>{const setter=piece?setPieces:setAmounts;setter(q=>{const next={...q};delete next[p.id];return next;});}}><Trash2 size={16}/> إزالة</button></div>})}</div>:<p className="empty-cart">سلتك فارغة. اختر المنتجات وأضف الكمية أو المبلغ.</p>})()}
+        {(()=>{const chosen=products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id));return chosen.length?<div className="cart-lines">{chosen.map(p=>{const price=Number(p.price)||0;const piece=p.sale_type==='piece';const qty=piece?(Number(pieces[p.id])||0):(Number(amounts[p.id])||0)/(price||1);const line=piece?qty*price:Number(amounts[p.id]);return <div className="cart-line" key={p.id}><div className="cart-line-info"><b>{p.name}</b><span>{piece?'سعر الحبة: '+price.toFixed(2)+' ريال': 'سعر الكيلو: '+price.toFixed(2)+' ريال'}</span><div className="cart-edit">{piece?<><label>العدد</label><div className="cart-qty"><button type="button" onClick={()=>setPieces(q=>({...q,[p.id]:Math.max(0,(Number(q[p.id])||0)-1)}))}>−</button><strong>{qty}</strong><button type="button" onClick={()=>setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}))}>+</button></div></>:<><label>قيمة الشراء (ريال)</label><div className="cart-weight-edit"><input className="cart-amount-input" type="text" inputMode="decimal" aria-invalid={String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])} value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:e.target.value.replace(/[^0-9.]/g,'')}))}/><small className={`grams-hint ${String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])?'grams-error':price>0&&(line/price*1000)<200?'grams-error':''}`}>{String(amounts[p.id]??'').trim()!==''&&!isAllowedPurchaseAmount(amounts[p.id])?purchaseAmountError:price>0?(line/price*1000)<200?'أقل من الحد الأدنى (200 جرام)':'≈ '+(line/price*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام':' '}</small></div></>}</div><strong>الإجمالي: {line.toFixed(2)} ريال</strong></div><button type="button" className="cart-remove" onClick={()=>{const setter=piece?setPieces:setAmounts;setter(q=>{const next={...q};delete next[p.id];return next;});}}><Trash2 size={16}/> إزالة</button></div>})}</div>:<p className="empty-cart">سلتك فارغة. اختر المنتجات وأضف الكمية أو المبلغ.</p>})()}
         <div className="cart-grand-total"><span>إجمالي المشتريات</span><strong>{total.toFixed(2)} ريال</strong></div>
       </section>
       <section className="customer">
