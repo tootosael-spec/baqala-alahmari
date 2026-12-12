@@ -27,6 +27,9 @@ export default function App() {
   const [notice,setNotice]=useState('');
   const [loading,setLoading]=useState(true);
   const [productSearch,setProductSearch]=useState('');
+  const [complaintOpen,setComplaintOpen]=useState(false);
+  const [complaintText,setComplaintText]=useState('');
+  const [complaintNotice,setComplaintNotice]=useState('');
   const [showWelcome,setShowWelcome]=useState(()=>{try{const saved=readCustomer();return saved?.phone?localStorage.getItem('ahmari_welcome_gift_seen_'+saved.phone)!=='yes':localStorage.getItem('ahmari_welcome_intro_seen_v1')!=='yes';}catch{return true;}});
 
   useEffect(()=>{
@@ -72,6 +75,17 @@ export default function App() {
   function closeWelcome(){const activePhone=customer?.phone||phone;try{localStorage.setItem('ahmari_welcome_intro_seen_v1','yes');if(/^05\d{8}$/.test(activePhone)){localStorage.setItem('ahmari_welcome_gift_seen_'+activePhone,'yes');if(!localStorage.getItem('ahmari_welcome_first_phone'))localStorage.setItem('ahmari_welcome_first_phone',activePhone);}}catch{}setShowWelcome(false);}
 
   useEffect(()=>{if(!/^05\d{8}$/.test(phone)||showWelcome)return;try{const first=localStorage.getItem('ahmari_welcome_first_phone');const seen=localStorage.getItem('ahmari_welcome_gift_seen_'+phone)==='yes';if(!first){localStorage.setItem('ahmari_welcome_first_phone',phone);localStorage.setItem('ahmari_welcome_gift_seen_'+phone,'yes');}else if(first!==phone&&!seen){setShowWelcome(true);}}catch{}},[phone,showWelcome]);
+
+  function sendComplaint(){
+    const message=complaintText.trim();
+    if(!message){setComplaintNotice('اكتب تفاصيل الشكوى أولاً.');return;}
+    if(!employee?.phone){setComplaintNotice('لا يوجد رقم واتساب للموظف حالياً، يرجى المحاولة لاحقاً.');return;}
+    const customerName=customer?.name||name.trim()||'عميل المتجر';
+    const customerPhone=customer?.phone||phone||'غير مسجل';
+    const text='السلام عليكم ورحمة الله وبركاته\\n\\n📩 شكوى من متجر تموينات الأحمري\\nاسم العميل: '+customerName+'\\nرقم الجوال: '+customerPhone+'\\n\\nتفاصيل الشكوى:\\n'+message+'\\n\\nنرجو مراجعة الشكوى والتواصل مع العميل.';
+    window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent(text),'_blank');
+    setComplaintOpen(false);setComplaintText('');setComplaintNotice('');
+  }
 
   async function order(){
     if(!customer&&!name.trim())return setNotice('اكتب اسمك أولاً');
@@ -131,6 +145,7 @@ export default function App() {
       <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار.</p>
       {loading&&<p>جارٍ تحميل المنتجات…</p>}
       <input className="product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث عن اسم المنتج…" aria-label="البحث باسم المنتج" />
+      <button type="button" className="floating-complaint" onClick={()=>{setComplaintNotice('');setComplaintOpen(true);}} aria-label="إرسال شكوى"><span className="complaint-icon">!</span><span>شكوى</span></button>
       <button type="button" className="floating-cart" onClick={()=>document.getElementById('shopping-cart')?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="الانتقال إلى سلة المشتريات"><ShoppingBasket size={25}/><span className="cart-count">{products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id)).length}</span></button>
       {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
@@ -175,6 +190,23 @@ export default function App() {
       {notice&&<div className="notice">{notice}</div>}
     </main>
     
+    {complaintOpen&&<div className="complaint-overlay" role="dialog" aria-modal="true" aria-labelledby="complaint-title">
+      <div className="complaint-modal">
+        <button type="button" className="complaint-close" onClick={()=>setComplaintOpen(false)} aria-label="إغلاق">×</button>
+        <div className="complaint-symbol">✉</div>
+        <p className="complaint-kicker">نحن نهتم برأيك</p>
+        <h2 id="complaint-title">شاركنا شكواك</h2>
+        <p className="complaint-intro">نعتذر إذا لم تكن تجربتك كما تتمنى. اكتب لنا التفاصيل وسنحرص على متابعتها.</p>
+        <div className="complaint-customer"><span>العميل</span><b>{customer?.name||name.trim()||'زائر المتجر'}</b><small>{customer?.phone||phone||'يمكنك إرسال الشكوى دون تسجيل بيانات'}</small></div>
+        <label className="complaint-label" htmlFor="complaint-details">تفاصيل الشكوى</label>
+        <textarea id="complaint-details" rows="5" maxLength="1200" value={complaintText} onChange={e=>{setComplaintText(e.target.value);setComplaintNotice('');}} placeholder="اكتب ما حدث، وسنستمع إليك باهتمام…" />
+        <div className="complaint-bottom"><small>{complaintText.length}/1200</small><small>سيتم إرسالها عبر واتساب الموظف</small></div>
+        {complaintNotice&&<p className="complaint-error" role="alert">{complaintNotice}</p>}
+        <button type="button" className="complaint-send" onClick={sendComplaint}><Phone size={18}/> إرسال الشكوى</button>
+        <button type="button" className="complaint-cancel" onClick={()=>setComplaintOpen(false)}>إلغاء</button>
+        <small className="complaint-privacy">شكراً لمساعدتنا على تحسين خدمتنا 🌿</small>
+      </div>
+    </div>}
     {showWelcome&&<div className="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
       <div className="welcome-modal">
         <div className="welcome-confetti" aria-hidden="true">✨ 🎉 ✨</div>
