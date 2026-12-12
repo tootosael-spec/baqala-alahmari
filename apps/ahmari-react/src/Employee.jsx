@@ -134,9 +134,8 @@ export default function EmployeeApp(){
  return <div className="employee-page" dir="rtl">
   <header className="employee-header"><div><h1>تموينات الأحمري</h1><p>مرحباً {staff.name} · رقم الموظف {staff.employee_number||'—'}</p><small>{staff.shift_key==='morning'?'الوردية الصباحية':'الوردية المسائية'} · {String(staff.start_time).slice(0,5)} - {String(staff.end_time).slice(0,5)}</small></div><button className="employee-logout" onClick={logout}><LogOut size={16}/> خروج</button></header>
   <main className="employee-main">
-   <div className="employee-toolbar"><div><h2>طلبات ورديتك</h2><small>الطلبات الجديدة المخصصة لك فقط</small></div><button className="employee-refresh" onClick={()=>loadOrders()}><RefreshCw size={16}/> تحديث</button></div>
+   <div className="employee-toolbar"><div><h2>{activeTab==='orders'?'إدارة الطلبات':'إدارة المنتجات'}</h2><small>اختر القسم الذي تريد إدارته</small></div><button className="employee-refresh" onClick={()=>loadOrders()}><RefreshCw size={16}/> تحديث</button></div>
    {message&&<div className="employee-message">{message}</div>}
-   <div className="employee-stats"><div><b>{orders.filter(o=>o.status==='new').length}</b><span>جديدة</span></div><div><b>{orders.filter(o=>o.status==='confirmed').length}</b><span>قيد التجهيز</span></div><div><b>{orders.filter(o=>o.status==='ready').length}</b><span>جاهزة</span></div><div><b>{done.length}</b><span>مكتملة</span></div></div>
    <nav className="employee-section-tabs" aria-label="أقسام صفحة الموظف">
     <button type="button" className={activeTab==='orders'?'active':''} aria-pressed={activeTab==='orders'} onClick={()=>setActiveTab('orders')}>الطلبات <span>{active.length}</span></button>
     <button type="button" className={activeTab==='products'?'active':''} aria-pressed={activeTab==='products'} onClick={()=>setActiveTab('products')}>المنتجات <span>{products.length}</span></button>
@@ -148,6 +147,7 @@ export default function EmployeeApp(){
    )}
    {activeTab==='orders'&&(
     <div className="employee-tab-panel">
+   <div className="employee-stats"><div><b>{orders.filter(o=>o.status==='new').length}</b><span>جديدة</span></div><div><b>{orders.filter(o=>o.status==='confirmed').length}</b><span>قيد التجهيز</span></div><div><b>{orders.filter(o=>o.status==='ready').length}</b><span>جاهزة</span></div><div><b>{done.length}</b><span>مكتملة</span></div></div>
              <input className="employee-product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث داخل الطلبات باسم المنتج…" aria-label="البحث باسم المنتج في الطلبات" />
         <div className="employee-order-groups">
          {[
