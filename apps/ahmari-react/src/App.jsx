@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ShoppingBasket, Phone, Leaf, Trash2 } from 'lucide-react';
+import { ShoppingBasket, Phone, Leaf, Trash2, UserPlus } from 'lucide-react';
 import { supabase, supabaseReady } from './supabase';
 
 function formatRiyals(value) { return Math.round(Number(value)||0).toLocaleString('ar-SA',{maximumFractionDigits:0}); }
@@ -58,6 +58,7 @@ export default function App() {
   const [loading,setLoading]=useState(true);
   const [productSearch,setProductSearch]=useState('');
   const [complaintOpen,setComplaintOpen]=useState(false);
+  const [inviteOpen,setInviteOpen]=useState(false);
   const [complaintText,setComplaintText]=useState('');
   const [complaintNotice,setComplaintNotice]=useState('');
   const [budgetOpen,setBudgetOpen]=useState(false);
@@ -337,6 +338,7 @@ ${message}
       <input className="product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث عن اسم المنتج…" aria-label="البحث باسم المنتج" />
       <button type="button" className="floating-budget" onClick={openBudgetBuilder} aria-label="شكّل سلتك بميزانيتك"><span className="budget-icon">✦</span><span>شكّل سلتك</span></button>
       <button type="button" className="floating-complaint" onClick={()=>{setComplaintNotice('');setComplaintOpen(true);}} aria-label="إرسال شكوى"><span className="complaint-icon">!</span><span>شكوى</span></button>
+      <button type="button" className="floating-invite" onClick={()=>setInviteOpen(true)} aria-label="دعوة صديق"><UserPlus size={22}/><span>دعوة صديق</span></button>
       <button type="button" className="floating-cart" onClick={()=>document.getElementById('shopping-cart')?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="الانتقال إلى سلة المشتريات"><ShoppingBasket size={25}/><span className="cart-count">{products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id)).length}</span></button>
       {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat} className={`category-section category-${cat}`}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
@@ -400,6 +402,19 @@ ${message}
           <button type="button" className="budget-secondary" onClick={()=>{setBudgetStep(1);setBudgetNotice('');}}>تعديل الميزانية</button>
         </>}
         <small className="budget-footnote">الأصناف المباعة بالوزن تخضع لحد أدنى 200 جرام، والكميات تُحسب حسب أسعار المتجر.</small>
+      </div>
+    </div>}
+    {inviteOpen&&<div className="invite-overlay" role="dialog" aria-modal="true" aria-labelledby="invite-title">
+      <div className="invite-modal">
+        <button type="button" className="invite-close" onClick={()=>setInviteOpen(false)} aria-label="إغلاق">×</button>
+        <div className="invite-symbol"><UserPlus size={30}/></div>
+        <p className="invite-kicker">شارك الخير مع من تحب</p>
+        <h2 id="invite-title">دعوة صديق</h2>
+        <p className="invite-intro">شارك متجر تموينات الأحمري مع أصدقائك ليسهل عليهم طلب الخضار والفواكه الطازجة.</p>
+        <button type="button" className="invite-share" onClick={()=>{const url=window.location.origin+window.location.pathname;const message='جرّب متجر تموينات الأحمري للخضار والفواكه الطازجة، واطلب بسهولة من هنا: '+url;window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');}}>
+          <Phone size={19}/> مشاركة الدعوة عبر واتساب
+        </button>
+        <button type="button" className="invite-cancel" onClick={()=>setInviteOpen(false)}>إغلاق</button>
       </div>
     </div>}
     {complaintOpen&&<div className="complaint-overlay" role="dialog" aria-modal="true" aria-labelledby="complaint-title">
