@@ -22,6 +22,8 @@ export default function EmployeeApp(){
  const [productSearch,setProductSearch]=useState('');
  const [products,setProducts]=useState([]);
  const [productBusy,setProductBusy]=useState('');
+ const [priceDrafts,setPriceDrafts]=useState({});
+ const [priceBusy,setPriceBusy]=useState('');
 
  useEffect(()=>{let live=true;(async()=>{
   if(!supabaseReady){setMessage('الاتصال بقاعدة البيانات غير جاهز.');setLoading(false);return;}
@@ -73,6 +75,24 @@ export default function EmployeeApp(){
   setMessage(next?'تم إظهار '+product.name+' للزبائن.':'تم إخفاء '+product.name+' من المتجر.');
  }
 
+ async function saveProductPrice(product){
+  const raw=String(priceDrafts[product.id]??product.price).trim();
+  if(!/^\\d+$/.test(raw)){setMessage('أدخل السعر بالريال الصحيح دون هللات.');return;}
+  const next=Number(raw);
+  if(!Number.isSafeInteger(next)){setMessage('السعر المدخل غير صالح.');return;}
+  if(next===Number(product.price)){setMessage('السعر لم يتغير.');return;}
+  const accepted=window.confirm('تأكيد تغيير سعر '+product.name+'؟\\nالسعر السابق: '+money(product.price)+' ريال\\nالسعر الجديد: '+money(next)+' ريال');
+  if(!accepted)return;
+  setPriceBusy(product.id);setMessage('');
+  const {data,error}=await supabase.rpc('set_product_price_by_staff',{p_product_id:product.id,p_new_price:next});
+  setPriceBusy('');
+  if(error){setMessage('تعذر حفظ السعر: '+error.message);return;}
+  const saved=Number(data??next);
+  setProducts(current=>current.map(p=>p.id===product.id?{...p,price:saved}:p));
+  setPriceDrafts(current=>({...current,[product.id]:String(saved)}));
+  setMessage('تم تحديث سعر '+product.name+' إلى '+money(saved)+' ريال. سيظهر السعر الجديد للزبائن تلقائياً.');
+ }
+
  async function loadOrders(person=staff){
   if(!person)return;
   let timeoutId;
@@ -116,7 +136,7 @@ export default function EmployeeApp(){
    <div className="employee-toolbar"><div><h2>طلبات ورديتك</h2><small>الطلبات الجديدة المخصصة لك فقط</small></div><button className="employee-refresh" onClick={()=>loadOrders()}><RefreshCw size={16}/> تحديث</button></div>
    {message&&<div className="employee-message">{message}</div>}
    <div className="employee-stats"><div><b>{orders.filter(o=>o.status==='new').length}</b><span>جديدة</span></div><div><b>{orders.filter(o=>o.status==='confirmed').length}</b><span>قيد التجهيز</span></div><div><b>{orders.filter(o=>o.status==='ready').length}</b><span>جاهزة</span></div><div><b>{done.length}</b><span>مكتملة</span></div></div>
-   <section className="employee-stock-section"><div className="employee-stock-heading"><h2>توفر المنتجات في المتجر</h2><small>اضغط على صورة المنتج لتغيير ظهوره للزبائن</small></div><div className="employee-stock-grid">{products.map(p=><button type="button" key={p.id} className={'employee-stock-card '+(p.store_available?'is-available':'is-unavailable')} disabled={productBusy===p.id} onClick={()=>toggleProductAvailability(p)}><span className="employee-stock-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>🥬</span>}<i>{p.store_available?<Eye size={15}/>:<EyeOff size={15}/>}</i></span><b>{p.name}</b><small>{p.store_available?'ظاهر للزبائن':'مخفي من المتجر'}</small></button>)}</div>{!products.length&&<div className="employee-empty">لا توجد منتجات مفعّلة حالياً.</div>}</section>
+   <section className="employee-stock-section"><div className="employee-stock-heading"><h2>إدارة المنتجات والأسعار</h2><small>اضغط على الصورة لإظهار المنتج أو إخفائه، ويمكنك تعديل سعره مباشرة.</small></div><div className="employee-stock-grid">{products.map(p=><article key={p.id} className={'employee-stock-card '+(p.store_available?'is-available':'is-unavailable')}><button type="button" className="employee-stock-image-button" disabled={productBusy===p.id} onClick={()=>toggleProductAvailability(p)} aria-label={p.store_available?'إخفاء '+p.name:'إظهار '+p.name}><span className="employee-stock-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>🥬</span>}<i>{p.store_available?<Eye size={15}/>:<EyeOff size={15}/>}</i></span></button><b>{p.name}</b><small>{p.store_available?'ظاهر للزبائن':'مخفي من المتجر'}</small><div className="employee-price-edit"><label>السعر الحالي: <strong>{money(p.price)} ريال</strong></label><input type="text" inputMode="numeric" value={priceDrafts[p.id]??String(p.price)} onChange={e=>setPriceDrafts(current=>({...current,[p.id]:e.target.value.replace(/[^0-9]/g,'')}))} aria-label={'السعر الجديد لـ '+p.name} placeholder="السعر بالريال"/><button type="button" disabled={priceBusy===p.id} onClick={()=>saveProductPrice(p)}>{priceBusy===p.id?'جارٍ الحفظ…':'حفظ السعر'}</button></div></article>)}</div>{!products.length&&<div className="employee-empty">لا توجد منتجات مفعّلة حالياً.</div>}</section>
    <input className="employee-product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث داخل الطلبات باسم المنتج…" aria-label="البحث باسم المنتج في الطلبات" />
    {!visibleActive.length&&<div className="employee-empty">{productSearch.trim()?'لا توجد طلبات تحتوي على هذا المنتج.':'لا توجد طلبات تحتاج إلى إجراء حالياً.'}</div>}
    {visibleActive.map(o=><article className="employee-order" key={o.id}>
