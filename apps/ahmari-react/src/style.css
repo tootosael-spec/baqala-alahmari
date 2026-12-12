@@ -164,3 +164,13 @@ article>b,article>span,article label{white-space:normal;overflow-wrap:anywhere;l
 .complaint-cancel{width:100%;margin-top:8px;padding:10px;border:1px solid #ead8d5;border-radius:11px;background:#fff;color:#655b58;font:inherit;font-size:13px;cursor:pointer}
 .complaint-privacy{display:block;margin-top:12px;text-align:center;color:#8a938c;font-size:10px}
 @media(prefers-reduced-motion:reduce){.floating-complaint{animation:none}}
+
+
+/* ألوان خلفيات أقسام المنتجات */
+.category-section{padding:12px;border-radius:16px}
+.category-dates{background:#fff;color:#173c27}
+.category-dates>h2{color:#173c27}
+.category-leafy,.category-veg{background:#2e7d32;color:#fff}
+.category-leafy>h2,.category-veg>h2{color:#fff}
+.category-fruit{background:#c62828;color:#fff}
+.category-fruit>h2{color:#fff}
