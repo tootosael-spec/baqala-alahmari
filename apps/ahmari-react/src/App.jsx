@@ -292,7 +292,7 @@ export default function App() {
 
   function shareReferral(){
     if(!referralInfo?.referral_code)return;
-    const inviteUrl=new URL(window.location.href);
+    const inviteUrl=new URL('https://baqala-alahmari-react.pages.dev/');
     inviteUrl.searchParams.set('ref',referralInfo.referral_code);
     const message='يسعدني دعوتك إلى متجر تموينات الأحمري للخضار والفواكه الطازجة. افتح الرابط واطلب بسهولة: '+inviteUrl.toString()+'\n\nوعند إتمام أول طلب مستلم تُضاف لي مكافأة دعوة بقيمة 3 ريالات.';
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
