@@ -99,9 +99,18 @@ export default function App() {
     const saved={name:customerName,phone:customerPhone};
     localStorage.setItem('ahmari_customer',JSON.stringify(saved));setCustomer(saved);
     if(employee?.phone){
-      const lines=chosen.map(p=>p.name+(p.sale_type==='piece'?' × '+pieces[p.id]+' حبة':' — '+amounts[p.id]+' ريال'));
+      const lines=chosen.map(p=>{
+        const price=Number(p.price)||0;
+        if(p.sale_type==='piece'){
+          const qty=Number(pieces[p.id])||0;
+          return '• '+p.name+' | العدد: '+qty+' حبة | سعر الحبة: '+price.toFixed(2)+' ريال | الإجمالي: '+(qty*price).toFixed(2)+' ريال';
+        }
+        const amount=Number(amounts[p.id])||0;
+        const weight=price>0?Math.round(amount/price*1000):0;
+        return '• '+p.name+' | الوزن: '+weight+' جرام | سعر الكيلو: '+price.toFixed(2)+' ريال | السعر: '+amount.toFixed(2)+' ريال';
+      });
       const netTotal=Math.max(0,orderTotal-requestedRedeem);
-      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('طلب جديد من '+customerName+' - '+customerPhone+'\n'+lines.join('\n')+'\nالإجمالي '+orderTotal.toFixed(2)+' ريال'+(requestedRedeem>0?'\nالرصيد المستخدم '+requestedRedeem.toFixed(2)+' ريال':'')+'\nالمتبقي '+netTotal.toFixed(2)+' ريال'),'_blank');
+      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('السلام عليكم ورحمة الله وبركاته\nتحية طيبة، طلب جديد من '+customerName+' - '+customerPhone+'\n\nالأصناف:\n'+lines.join('\n')+'\n\nالإجمالي بعد الخصم: '+netTotal.toFixed(2)+' ريال'),'_blank');
     }
     setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':'')+'. يُخصم الرصيد وتُضاف المكافأة بعد تأكيد استلام الطلب.');setPieces({});setAmounts({});setRedeemAmount('0');
   }
