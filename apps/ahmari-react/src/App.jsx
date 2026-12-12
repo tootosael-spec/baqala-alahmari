@@ -14,7 +14,7 @@ function isAllowedQuarterAmount(value) {
   return /^(?:\d+|\d+\.(?:00|25|50|75))$/.test(amount);
 }
 
-const purchaseAmountError='قيمة الشراء تقبل الريال الصحيح أو ربع ريال أو نصف ريال أو 75 هللة فقط.';
+const purchaseAmountError='قيمة الشراء تقبل الريال الصحيح فقط دون كسور.';
 
 function allocatedSpend(product,value){
   const amount=Number(value)||0;
@@ -193,7 +193,7 @@ export default function App() {
 
   function continueBudgetBuilder(){
     if(!isAllowedQuarterAmount(customBudget)||!(Number(customBudget)>0)){
-      setBudgetNotice('أدخل ميزانية صحيحة: ريال كامل أو ربع أو نصف أو ثلاثة أرباع الريال.');
+      setBudgetNotice('أدخل الميزانية بالريال الصحيح فقط دون كسور.');
       return;
     }
     setBudgetNotice('');
@@ -223,7 +223,7 @@ export default function App() {
       return !isAllowedQuarterAmount(customAllocations[p.id])||!(Number(p.price)>0)||(amount/Number(p.price)*1000)<200;
     });
     if(invalid.length){
-      setBudgetNotice(invalid.map(p=>p.sale_type==='piece'?'تحقق من مبلغ '+p.name+'؛ يجب أن يكون بربع ريال، وأن يكفي لشراء حبة واحدة على الأقل.':'تحقق من مبلغ '+p.name+'؛ يجب أن يكون بربع ريال على الأقل وبكمية لا تقل عن 200 جرام.').join(' '));
+      setBudgetNotice(invalid.map(p=>p.sale_type==='piece'?'تحقق من مبلغ '+p.name+'؛ يجب أن يكون بالريال الصحيح، وأن يكفي لشراء حبة واحدة على الأقل.':'تحقق من مبلغ '+p.name+'؛ يجب أن يكون بالريال الصحيح وبكمية لا تقل عن 200 جرام.').join(' '));
       return;
     }
     if(customBudgetRemaining< -0.000001){setBudgetNotice('تجاوزت الميزانية المحددة. خفّض المبالغ حتى يصبح المتبقي صفراً أو أكثر.');return;}
@@ -277,7 +277,7 @@ ${message}
     if(!supabaseReady)return setNotice('تعذر الاتصال بالخدمة حالياً');
     const customerName=customer?.name||name.trim(), customerPhone=customer?.phone||phone;
     const orderTotal=chosen.reduce((sum,p)=>sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*Number(p.price):((Number(weights[p.id])||0)>0?(Number(weights[p.id])||0)*Number(p.price):(Number(amounts[p.id])||0))),0);
-    if(String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount))return setNotice('مبلغ الرصيد المسموح فقط هو ريال كامل أو ربع ريال أو نصف ريال أو ثلاثة أرباع الريال.');
+    if(String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount))return setNotice('مبلغ الرصيد يقبل الريال الصحيح فقط دون كسور.');
     if(balance===null&&Number(redeemAmount)>0)return setNotice('انتظر حتى يكتمل تحميل رصيدك ثم أعد المحاولة');
     const requestedRedeem=Math.min(orderTotal,Math.max(0,Number(redeemAmount)||0));
     if(requestedRedeem>balance)return setNotice('الرصيد المطلوب أكبر من رصيدك المتاح');
@@ -351,7 +351,7 @@ ${message}
           <input value={name} onChange={e=>setName(e.target.value)} placeholder="اسم العميل"/>
           <input value={phone} onChange={e=>setPhone(e.target.value)} placeholder="رقم الجوال 05xxxxxxxx" maxLength="10" inputMode="tel"/>
         </>}
-        {(customer||/^05\d{8}$/.test(phone))&&<div className="wallet"><b>رصيد مشترياتك: {balance===null?'جار تحميل الرصيد…':formatRiyals(balance)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="text" inputMode="decimal" aria-invalid={String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)} value={redeemAmount} onChange={e=>setRedeemAmount(e.target.value.replace(/[^0-9.]/g,''))} /><small className={String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)?'grams-error':''}>{String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)?'المبلغ المسموح فقط هو ريال كامل أو ربع ريال أو نصف ريال أو 75 هللة.':''}</small></div>}
+        {(customer||/^05\d{8}$/.test(phone))&&<div className="wallet"><b>رصيد مشترياتك: {balance===null?'جار تحميل الرصيد…':formatRiyals(balance)} ريال</b><label htmlFor="redeemBalance">استخدم من رصيدك في هذا الطلب</label><input id="redeemBalance" type="text" inputMode="numeric" aria-invalid={String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)} value={redeemAmount} onChange={e=>setRedeemAmount(e.target.value.replace(/[^0-9]/g,''))} /><small className={String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)?'grams-error':''}>{String(redeemAmount??'').trim()!==''&&!isAllowedQuarterAmount(redeemAmount)?'المبلغ المسموح ريال صحيح فقط دون كسور.':''}</small></div>}
         <div className="total">الإجمالي: {formatRiyals(total)} ريال</div>
         {(customer||/^05\d{8}$/.test(phone))&&Number(redeemAmount)>0&&<div className="total">المتبقي بعد الرصيد: {formatRiyals(Math.max(0,total-Math.min(total,Number(redeemAmount)||0)))} ريال</div>}
         <small>تُضاف مكافأة 5% بعد تأكيد استلام الطلب من المحل.</small>
@@ -383,7 +383,7 @@ ${message}
             const invalid=amount.trim()!==''&&Number(amount)>0&&(p.sale_type==='piece'?quantity<1:(!isAllowedQuarterAmount(amount)||(quantity*1000)<200));
             return <div className="budget-product" key={p.id}>
               <div className="budget-product-info"><b>{p.name}</b><small>{formatRiyals(price)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</small></div>
-              <div className="budget-product-input"><input type="text" inputMode="decimal" value={amount} onChange={e=>updateBudgetAllocation(p,e.target.value)} placeholder="0" aria-label={'المبلغ المخصص لـ '+p.name}/><span>ريال</span></div>
+              <div className="budget-product-input"><input type="text" inputMode="numeric" value={amount} onChange={e=>updateBudgetAllocation(p,e.target.value)} placeholder="0" aria-label={'المبلغ المخصص لـ '+p.name}/><span>ريال</span></div>
               {Number(amount)>0&&<small className={invalid?'budget-product-hint invalid':'budget-product-hint'}>{invalid?(p.sale_type==='piece'?'المبلغ لا يكفي لحبة واحدة':'الحد الأدنى 200 جرام والمبلغ بربع ريال'):p.sale_type==='piece'?quantity+' حبة':'≈ '+Math.round(quantity*1000).toLocaleString('ar-SA')+' جرام'}</small>}
             </div>;
           })}{!products.length&&<p className="budget-empty">جارٍ تحميل المنتجات…</p>}</div>
