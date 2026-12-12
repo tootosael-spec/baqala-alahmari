@@ -9,6 +9,15 @@ function isAllowedPurchaseAmount(value) {
 
 const purchaseAmountError='السعر المسموح فقط هو ربع ريال أو نص ريال أو 75 هللة أو ريال كامل.';
 
+function allocatedSpend(product,value){
+  const amount=Number(value)||0;
+  if(product.sale_type==='piece'){
+    const price=Number(product.price)||0;
+    return price>0?Math.floor((amount+1e-9)/price)*price:0;
+  }
+  return amount;
+}
+
 function readSavedCart() {
   try {
     const saved=JSON.parse(localStorage.getItem('ahmari_cart_v1')||'{}');
@@ -44,6 +53,12 @@ export default function App() {
   const [complaintOpen,setComplaintOpen]=useState(false);
   const [complaintText,setComplaintText]=useState('');
   const [complaintNotice,setComplaintNotice]=useState('');
+  const [budgetOpen,setBudgetOpen]=useState(false);
+  const [budgetStep,setBudgetStep]=useState(1);
+  const [customBudget,setCustomBudget]=useState('');
+  const [customAllocations,setCustomAllocations]=useState({});
+  const [budgetNotice,setBudgetNotice]=useState('');
+  const [budgetProductSearch,setBudgetProductSearch]=useState('');
   const [showWelcome,setShowWelcome]=useState(()=>{try{const saved=readCustomer();return saved?.phone?localStorage.getItem('ahmari_welcome_gift_seen_'+saved.phone)!=='yes':localStorage.getItem('ahmari_welcome_intro_seen_v1')!=='yes';}catch{return true;}});
 
   useEffect(()=>{
@@ -119,6 +134,9 @@ export default function App() {
     return()=>{live=false;clearTimeout(timer);};
   },[walletPhone]);
 
+  const customBudgetSpent=useMemo(()=>products.reduce((sum,p)=>sum+allocatedSpend(p,customAllocations[p.id]),0),[products,customAllocations]);
+  const customBudgetRemaining=(Number(customBudget)||0)-customBudgetSpent;
+
   const total=useMemo(()=>products.reduce((sum,p)=>{
     const price=Number(p.price)||0;
     return sum+(p.sale_type==='piece'?(Number(pieces[p.id])||0)*price:((Number(weights[p.id])||0)>0?(Number(weights[p.id])||0)*price:(Number(amounts[p.id])||0)));
@@ -156,6 +174,68 @@ export default function App() {
   function closeWelcome(){const activePhone=customer?.phone||phone;try{localStorage.setItem('ahmari_welcome_intro_seen_v1','yes');if(/^05\d{8}$/.test(activePhone)){localStorage.setItem('ahmari_welcome_gift_seen_'+activePhone,'yes');if(!localStorage.getItem('ahmari_welcome_first_phone'))localStorage.setItem('ahmari_welcome_first_phone',activePhone);}}catch{}setShowWelcome(false);}
 
   useEffect(()=>{if(!/^05\d{8}$/.test(phone)||showWelcome)return;try{const first=localStorage.getItem('ahmari_welcome_first_phone');const seen=localStorage.getItem('ahmari_welcome_gift_seen_'+phone)==='yes';if(!first){localStorage.setItem('ahmari_welcome_first_phone',phone);localStorage.setItem('ahmari_welcome_gift_seen_'+phone,'yes');}else if(first!==phone&&!seen){setShowWelcome(true);}}catch{}},[phone,showWelcome]);
+
+  function openBudgetBuilder(){
+    setCustomBudget('');
+    setCustomAllocations({});
+    setBudgetNotice('');
+    setBudgetProductSearch('');
+    setBudgetStep(1);
+    setBudgetOpen(true);
+  }
+
+  function continueBudgetBuilder(){
+    if(!isAllowedPurchaseAmount(customBudget)||!(Number(customBudget)>0)){
+      setBudgetNotice('أدخل ميزانية صحيحة: ريال كامل أو ربع أو نصف أو ثلاثة أرباع الريال.');
+      return;
+    }
+    setBudgetNotice('');
+    setBudgetStep(2);
+  }
+
+  function updateBudgetAllocation(product,value){
+    const raw=String(value??'').replace(/[^0-9.]/g,'');
+    const dot=raw.indexOf('.');
+    const clean=dot<0?raw:raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\\./g,'');
+    const otherSpent=products.reduce((sum,item)=>item.id===product.id?sum:sum+allocatedSpend(item,customAllocations[item.id]),0);
+    const available=Math.max(0,(Number(customBudget)||0)-otherSpent);
+    if(clean.trim()!==''&&Number(clean)>available+0.000001){
+      setBudgetNotice('المبلغ أكبر من المتبقي المتاح. المتاح لهذا المنتج '+available.toFixed(2)+' ريال.');
+      return;
+    }
+    setCustomAllocations(current=>({...current,[product.id]:clean}));
+    setBudgetNotice('');
+  }
+
+  function applyCustomBasket(){
+    const selected=products.filter(p=>Number(customAllocations[p.id])>0);
+    if(!selected.length){setBudgetNotice('اختر منتجاً واحداً على الأقل وحدد المبلغ المخصص له.');return;}
+    const invalid=selected.filter(p=>{
+      const amount=Number(customAllocations[p.id])||0;
+      if(p.sale_type==='piece')return !(Number(p.price)>0)||Math.floor((amount+1e-9)/Number(p.price))<1;
+      return !isAllowedPurchaseAmount(customAllocations[p.id])||!(Number(p.price)>0)||(amount/Number(p.price)*1000)<200;
+    });
+    if(invalid.length){
+      setBudgetNotice(invalid.map(p=>p.sale_type==='piece'?'المبلغ المخصص لـ '+p.name+' لا يكفي لشراء حبة واحدة.':'تحقق من مبلغ '+p.name+'؛ يجب أن يكون بربع ريال على الأقل وبكمية لا تقل عن 200 جرام.').join(' '));
+      return;
+    }
+    if(customBudgetRemaining< -0.000001){setBudgetNotice('تجاوزت الميزانية المحددة. خفّض المبالغ حتى يصبح المتبقي صفراً أو أكثر.');return;}
+    const nextPieces={...pieces},nextWeights={...weights},nextAmounts={...amounts};
+    selected.forEach(p=>{
+      const amount=Number(customAllocations[p.id])||0;
+      const price=Number(p.price)||0;
+      if(p.sale_type==='piece'){
+        const count=Math.floor((amount+1e-9)/price);
+        nextPieces[p.id]=(Number(nextPieces[p.id])||0)+count;
+      }else{
+        const currentKg=(Number(nextWeights[p.id])||0)>0?Number(nextWeights[p.id]):(Number(nextAmounts[p.id])||0)/price;
+        nextWeights[p.id]=currentKg+amount/price;
+        nextAmounts[p.id]='';
+      }
+    });
+    setPieces(nextPieces);setWeights(nextWeights);setAmounts(nextAmounts);
+    setBudgetOpen(false);setBudgetNotice('');
+  }
 
   function sendComplaint(){
     const message=complaintText.trim();
@@ -241,6 +321,7 @@ ${message}
       <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار.</p>
       {loading&&<p>جارٍ تحميل المنتجات…</p>}
       <input className="product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث عن اسم المنتج…" aria-label="البحث باسم المنتج" />
+      <button type="button" className="floating-budget" onClick={openBudgetBuilder} aria-label="شكّل سلتك بميزانيتك"><span className="budget-icon">✦</span><span>شكّل سلتك</span></button>
       <button type="button" className="floating-complaint" onClick={()=>{setComplaintNotice('');setComplaintOpen(true);}} aria-label="إرسال شكوى"><span className="complaint-icon">!</span><span>شكوى</span></button>
       <button type="button" className="floating-cart" onClick={()=>document.getElementById('shopping-cart')?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="الانتقال إلى سلة المشتريات"><ShoppingBasket size={25}/><span className="cart-count">{products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id)).length}</span></button>
       {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat} className={`category-section category-${cat}`}>
@@ -272,6 +353,41 @@ ${message}
       {notice&&<div className="notice">{notice}</div>}
     </main>
     
+    {budgetOpen&&<div className="budget-overlay" role="dialog" aria-modal="true" aria-labelledby="budget-title">
+      <div className="budget-modal">
+        <button type="button" className="budget-close" onClick={()=>setBudgetOpen(false)} aria-label="إغلاق">×</button>
+        <div className="budget-symbol">🧺</div>
+        <p className="budget-kicker">تسوّق على قد ميزانيتك</p>
+        <h2 id="budget-title">شكّل سلتك بمبلغك</h2>
+        {budgetStep===1?<>
+          <p className="budget-intro">أدخل المبلغ الذي تريد التسوق به، وبعدها اختر المنتجات وحدد نصيب كل منتج من الميزانية.</p>
+          <label className="budget-label" htmlFor="custom-budget-value">ميزانيتك بالريال</label>
+          <div className="budget-entry"><input id="custom-budget-value" type="text" inputMode="decimal" value={customBudget} onChange={e=>{const raw=e.target.value.replace(/[^0-9.]/g,'');const dot=raw.indexOf('.');setCustomBudget(dot<0?raw:raw.slice(0,dot+1)+raw.slice(dot+1).replace(/\\./g,''));setBudgetNotice('');}} placeholder="مثلاً 50.00"/><span>ريال</span></div>
+          {budgetNotice&&<p className="budget-error" role="alert">{budgetNotice}</p>}
+          <button type="button" className="budget-primary" onClick={continueBudgetBuilder}>التالي: اختيار المنتجات</button>
+        </>:<>
+          <div className="budget-summary"><span>ميزانيتك</span><strong>{Number(customBudget).toFixed(2)} ريال</strong></div>
+          <p className="budget-intro">اختر المنتجات، ثم اكتب المبلغ الذي تخصصه لكل منتج. المتبقي يتحدث تلقائياً.</p>
+          <input className="budget-search" type="search" value={budgetProductSearch} onChange={e=>setBudgetProductSearch(e.target.value)} placeholder="ابحث عن منتج…" aria-label="البحث عن منتج في تشكيل السلة" />
+          <div className="budget-products">{products.filter(p=>p.name.toLocaleLowerCase('ar').includes(budgetProductSearch.trim().toLocaleLowerCase('ar'))).map(p=>{
+            const amount=String(customAllocations[p.id]??'');
+            const price=Number(p.price)||0;
+            const quantity=p.sale_type==='piece'?(price>0?Math.floor((Number(amount)||0)/price):0):(price>0?(Number(amount)||0)/price:0);
+            const invalid=amount.trim()!==''&&Number(amount)>0&&(p.sale_type==='piece'?quantity<1:(!isAllowedPurchaseAmount(amount)||(quantity*1000)<200));
+            return <div className="budget-product" key={p.id}>
+              <div className="budget-product-info"><b>{p.name}</b><small>{price.toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</small></div>
+              <div className="budget-product-input"><input type="text" inputMode="decimal" value={amount} onChange={e=>updateBudgetAllocation(p,e.target.value)} placeholder="0.00" aria-label={'المبلغ المخصص لـ '+p.name}/><span>ريال</span></div>
+              {Number(amount)>0&&<small className={invalid?'budget-product-hint invalid':'budget-product-hint'}>{invalid?(p.sale_type==='piece'?'المبلغ لا يكفي لحبة واحدة':'الحد الأدنى 200 جرام والمبلغ بربع ريال'):p.sale_type==='piece'?quantity+' حبة':'≈ '+Math.round(quantity*1000).toLocaleString('ar-SA')+' جرام'}</small>}
+            </div>;
+          })}{!products.length&&<p className="budget-empty">جارٍ تحميل المنتجات…</p>}</div>
+          <div className="budget-totals"><div><span>المبلغ الموزع</span><b>{customBudgetSpent.toFixed(2)} ريال</b></div><div className="budget-remaining"><span>المتبقي من الميزانية</span><strong>{customBudgetRemaining.toFixed(2)} ريال</strong></div></div>
+          {budgetNotice&&<p className="budget-error" role="alert">{budgetNotice}</p>}
+          <button type="button" className="budget-primary" onClick={applyCustomBasket}>إضافة التشكيلة إلى سلة مشترياتك</button>
+          <button type="button" className="budget-secondary" onClick={()=>{setBudgetStep(1);setBudgetNotice('');}}>تعديل الميزانية</button>
+        </>}
+        <small className="budget-footnote">الأصناف المباعة بالوزن تخضع لحد أدنى 200 جرام، والكميات تُحسب حسب أسعار المتجر.</small>
+      </div>
+    </div>}
     {complaintOpen&&<div className="complaint-overlay" role="dialog" aria-modal="true" aria-labelledby="complaint-title">
       <div className="complaint-modal">
         <button type="button" className="complaint-close" onClick={()=>setComplaintOpen(false)} aria-label="إغلاق">×</button>
