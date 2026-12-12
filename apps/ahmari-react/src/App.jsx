@@ -336,17 +336,13 @@ ${message}
     const requestedRedeem=Math.min(orderTotal,Math.max(0,Number(redeemAmount)||0));
     if(requestedRedeem>balance)return setNotice('الرصيد المطلوب أكبر من رصيدك المتاح');
     const pendingCode=localStorage.getItem('ahmari_pending_referral');
-    if(pendingCode){
-      const {error:referralError}=await supabase.rpc('apply_customer_referral',{p_phone:customerPhone,p_code:pendingCode});
-      if(referralError)return setNotice('تعذر تسجيل دعوة صديق قبل الطلب: '+referralError.message+' يمكنك إعادة المحاولة.');
-      localStorage.removeItem('ahmari_pending_referral');
-      setPendingReferralCode('');
-    }
     const {data:o,error:e}=await supabase.from('orders').insert({
       customer_name:customerName,customer_phone:customerPhone,staff_id:employee?.id||null,shift_key:employee?.shift_key||'morning',
-      staff_name:employee?.name||null,total:orderTotal,expected_points:0,redeemed_balance:requestedRedeem,status:'new'
+      staff_name:employee?.name||null,total:orderTotal,expected_points:0,redeemed_balance:requestedRedeem,status:'new',
+      referral_code:pendingCode||null
     }).select('id,created_at').single();
     if(e)return setNotice('فشل حفظ الطلب: '+e.message);
+    if(pendingCode){localStorage.removeItem('ahmari_pending_referral');setPendingReferralCode('');}
     const rows=chosen.map(p=>{
       const price=Number(p.price)||0;
       const quantity=p.sale_type==='piece'?(Number(pieces[p.id])||0):((Number(weights[p.id])||0)>0?(Number(weights[p.id])||0):(Number(amounts[p.id])||0)/(price||1));
