@@ -104,6 +104,7 @@ export default function App() {
   }
 
   return <div className="page" dir="rtl">
+    <div className="store-banner"><img src="https://i.postimg.cc/MGQDy5r7/IMG-20261212-WA2733.jpg" alt="بانر تموينات الأحمري" /></div>
     <header><div className="brand"><Leaf/> خضار تموينات الأحمري</div><p>حي المنار · طازج يومياً</p></header>
     <main>
       <h1><ShoppingBasket/> اطلب من الأحمري</h1>
