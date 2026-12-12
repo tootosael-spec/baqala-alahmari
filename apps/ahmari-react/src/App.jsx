@@ -2,15 +2,6 @@ import { useEffect, useMemo, useState } from 'react';
 import { ShoppingBasket, Phone, Leaf, Trash2 } from 'lucide-react';
 import { supabase, supabaseReady } from './supabase';
 
-const fallback = [
-  ['طماطم','veg',5],['خيار','veg',6],['بصل','veg',4],['بطاطس','veg',4],
-  ['جزر','veg',5],['خس','leafy',6],['فلفل رومي','veg',7],['كوسة','veg',5],
-  ['باذنجان','veg',5],['ليمون','veg',6],['نعناع','leafy',2],['بقدونس','leafy',2],
-  ['موز','fruit',7],['برتقال','fruit',6],['تفاح أحمر','fruit',9],['تفاح أخضر','fruit',9],
-  ['عنب','fruit',12],['مانجو','fruit',10],['فراولة','fruit',14],['بطيخ','fruit',8],
-  ['شمام','fruit',7],['كيوي','fruit',11],['كمثرى','fruit',9],['رمان','fruit',10]
-].map((p,i)=>({id:'local-'+i,name:p[0],category:p[1],price:p[2],sale_type:'kg'}));
-
 function isAllowedPurchaseAmount(value) {
   const amount=String(value??'').trim();
   return /^(?:\d+|\d+\.(?:00|25|50|75))$/.test(amount);
@@ -24,7 +15,7 @@ function readCustomer() {
 }
 
 export default function App() {
-  const [products,setProducts]=useState(fallback);
+  const [products,setProducts]=useState([]);
   const [staff,setStaff]=useState([]);
   const [pieces,setPieces]=useState({});
   const [amounts,setAmounts]=useState({});
@@ -47,7 +38,7 @@ export default function App() {
       ]);
       if(!live)return;
       if(p.error)setNotice('تعذر تحميل المنتجات: '+p.error.message);
-      else if(p.data?.length)setProducts(p.data);
+      else setProducts(p.data||[]);
       if(!s.error)setStaff(s.data||[]);
       setLoading(false);
     })();
