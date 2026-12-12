@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
-import { ShoppingBasket, Phone, Leaf } from 'lucide-react';
+import { ShoppingBasket, Phone, Leaf, Trash2 } from 'lucide-react';
 import { supabase, supabaseReady } from './supabase';
 
 const fallback = [
@@ -127,7 +127,7 @@ export default function App() {
             <label>المبلغ الذي تريده (ريال)</label>
             <div className="amount-entry">
               <input type="text" inputMode="decimal" placeholder="مثلاً 5 أو 10 أو 20" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:e.target.value}))}/>
-              <button type="button" className="clear-amount" aria-label="مسح المبلغ" title="مسح المبلغ" onClick={()=>setAmounts(q=>({...q,[p.id]:''}))}>×</button>
+              <button type="button" className="clear-amount" aria-label="مسح المبلغ" title="مسح المبلغ" onClick={()=>setAmounts(q=>({...q,[p.id]:''}))}><Trash2 size={16}/> مسح</button>
             </div>
           </div>}
         </article>)}</div>
