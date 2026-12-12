@@ -125,7 +125,10 @@ export default function App() {
             </div>
           </div>:<div className="purchase-field">
             <label>المبلغ الذي تريده (ريال)</label>
-            <input type="number" min="0" step="0.5" inputMode="decimal" placeholder="مثلاً 5 أو 10 أو 20" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:Math.max(0,Number(e.target.value)||0)}))}/>
+            <div className="amount-entry">
+              <input type="text" inputMode="decimal" placeholder="مثلاً 5 أو 10 أو 20" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:e.target.value}))}/>
+              <button type="button" className="clear-amount" aria-label="مسح المبلغ" title="مسح المبلغ" onClick={()=>setAmounts(q=>({...q,[p.id]:''}))}>×</button>
+            </div>
           </div>}
         </article>)}</div>
       </section>:null;})}{!filtered.length&&<p className="notice">لا توجد منتجات بهذا الاسم.</p>}</>;})()}
