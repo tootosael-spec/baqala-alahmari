@@ -9,7 +9,7 @@ const RESEND_UNTIL_KEY='ahmari_admin_resend_until';
 const PRODUCT_CATEGORIES=[{value:'dates',label:'التمور'},{value:'leafy',label:'الورقيات'},{value:'veg',label:'الخضار'},{value:'fruit',label:'الفواكه'}];
 const blankProduct={name:'',category:'veg',price:'',sale_type:'kg',image_url:'',active:true};
 const blankStaff={employee_number:'',name:'',phone:'',employee_password:'',portal_enabled:false,shift_key:'morning',start_time:'08:00',end_time:'16:00',active:true};
-const money=n=>Number(n||0).toFixed(2);
+const money=n=>Math.round(Number(n)||0).toLocaleString('ar-SA',{maximumFractionDigits:0});
 const cleanMoney=value=>String(value??'').replace(/[٠-٩]/g,d=>'٠١٢٣٤٥٦٧٨٩'.indexOf(d)).replace(/٫|،|,/g,'.').replace(/[^0-9.]/g,'').replace(/(\..*)\./g,'$1');
 const time=t=>String(t||'').slice(0,5);
 
