@@ -34,3 +34,5 @@ footer{text-align:center;color:#111;padding:20px;font-size:13px}
 .wallet{display:grid;gap:8px;padding:13px;border:1px solid #b9dfb5;border-radius:12px;background:#f1fbef;color:#111}.wallet b{font-size:17px}.wallet label,.wallet small{font-size:12px;color:#333}.wallet input{width:100%;min-width:0;box-sizing:border-box;padding:11px;border:1px solid #cbd9ca;border-radius:9px;background:#fff;color:#111;font:inherit}
 
 .product-search{display:block;width:100%;padding:12px 14px;border:1px solid #b8cdb7;border-radius:11px;background:#fff;color:#111;font:inherit;margin:14px 0;box-sizing:border-box}
+
+.amount-entry{display:flex;align-items:stretch;gap:6px;width:100%;min-width:0}.amount-entry input{flex:1;min-width:0}.clear-amount{flex:0 0 38px;border:1px solid #cbd9ca;border-radius:9px;background:#f1f7f0;color:#333;font-size:23px;line-height:1;cursor:pointer}
