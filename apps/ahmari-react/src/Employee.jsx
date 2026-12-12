@@ -24,6 +24,7 @@ export default function EmployeeApp(){
  const [productBusy,setProductBusy]=useState('');
  const [priceDrafts,setPriceDrafts]=useState({});
  const [priceBusy,setPriceBusy]=useState('');
+ const [activeTab,setActiveTab]=useState('orders');
 
  useEffect(()=>{let live=true;(async()=>{
   if(!supabaseReady){setMessage('الاتصال بقاعدة البيانات غير جاهز.');setLoading(false);return;}
@@ -136,37 +137,49 @@ export default function EmployeeApp(){
    <div className="employee-toolbar"><div><h2>طلبات ورديتك</h2><small>الطلبات الجديدة المخصصة لك فقط</small></div><button className="employee-refresh" onClick={()=>loadOrders()}><RefreshCw size={16}/> تحديث</button></div>
    {message&&<div className="employee-message">{message}</div>}
    <div className="employee-stats"><div><b>{orders.filter(o=>o.status==='new').length}</b><span>جديدة</span></div><div><b>{orders.filter(o=>o.status==='confirmed').length}</b><span>قيد التجهيز</span></div><div><b>{orders.filter(o=>o.status==='ready').length}</b><span>جاهزة</span></div><div><b>{done.length}</b><span>مكتملة</span></div></div>
-   <section className="employee-stock-section"><div className="employee-stock-heading"><h2>إدارة المنتجات والأسعار</h2><small>اضغط على الصورة لإظهار المنتج أو إخفائه، ويمكنك تعديل سعره مباشرة.</small></div><div className="employee-stock-grid">{products.map(p=><article key={p.id} className={'employee-stock-card '+(p.store_available?'is-available':'is-unavailable')}><button type="button" className="employee-stock-image-button" disabled={productBusy===p.id} onClick={()=>toggleProductAvailability(p)} aria-label={p.store_available?'إخفاء '+p.name:'إظهار '+p.name}><span className="employee-stock-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>🥬</span>}<i>{p.store_available?<Eye size={15}/>:<EyeOff size={15}/>}</i></span></button><b>{p.name}</b><small>{p.store_available?'ظاهر للزبائن':'مخفي من المتجر'}</small><div className="employee-price-edit"><label>السعر الحالي: <strong>{money(p.price)} ريال</strong></label><input type="text" inputMode="numeric" value={priceDrafts[p.id]??String(p.price)} onChange={e=>setPriceDrafts(current=>({...current,[p.id]:e.target.value.replace(/[^0-9]/g,'')}))} aria-label={'السعر الجديد لـ '+p.name} placeholder="السعر بالريال"/><button type="button" disabled={priceBusy===p.id} onClick={()=>saveProductPrice(p)}>{priceBusy===p.id?'جارٍ الحفظ…':'حفظ السعر'}</button></div></article>)}</div>{!products.length&&<div className="employee-empty">لا توجد منتجات مفعّلة حالياً.</div>}</section>
-   <input className="employee-product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث داخل الطلبات باسم المنتج…" aria-label="البحث باسم المنتج في الطلبات" />
-   <div className="employee-order-groups">
-    {[
-     {key:'new',title:'الطلبات الجديدة',items:visibleActive.filter(o=>o.status==='new')},
-     {key:'confirmed',title:'قيد التجهيز',items:visibleActive.filter(o=>o.status==='confirmed')},
-     {key:'ready',title:'الطلبات الجاهزة',items:visibleActive.filter(o=>o.status==='ready')},
-    ].map(group=><section className="employee-order-group" key={group.key}>
-     <h2>{group.title} <span>{group.items.length}</span></h2>
-     <div className="employee-orders-scroll">
-      {!group.items.length&&<div className="employee-empty">{productSearch.trim()?'لا توجد طلبات مطابقة.':'لا توجد طلبات في هذه المجموعة.'}</div>}
-      {group.items.map(o=><article className="employee-order" key={o.id}>
-       <div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div>
-       <div className="employee-order-meta"><span>{o.customer_phone}</span><span>{new Date(o.created_at).toLocaleString('ar-SA')}</span></div>
-       <div className="employee-status">{statusText[o.status]||o.status}</div>
-       <div className="employee-items">{(o.order_items||[]).map((it,i)=><div key={i}><span>{it.product_name} × {Number(it.quantity).toFixed(2)}</span><b>{money(it.line_total)} ريال</b></div>)}</div>
-       <div className="employee-order-total"><span>الرصيد المستخدم: {money(o.redeemed_balance)} ريال</span><b>المتبقي: {money(Math.max(0,Number(o.total)-Number(o.redeemed_balance)))} ريال</b></div>
-       {o.status==='new'&&<button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'confirmed'})}><CheckCircle size={17}/> استلام الطلب وبدء التجهيز</button>}
-       {o.status==='confirmed'&&<div className="employee-prepare"><label>طريقة استلام العميل<select value={methods[o.id]||'pickup'} onChange={e=>setMethods(v=>({...v,[o.id]:e.target.value}))}><option value="pickup">استلام من المحل</option><option value="delivery">توصيل للعميل (تنسيق مع العميل)</option></select></label><button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'ready',fulfillment_method:methods[o.id]||'pickup'})}><PackageCheck size={17}/> تم تجهيز الطلب</button></div>}
-       {o.status==='ready'&&<div className="employee-ready"><p>{o.fulfillment_method==='delivery'?<Truck size={17}/>:<Store size={17}/>} {methodText[o.fulfillment_method]||'حدد طريقة الاستلام'}</p><button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'completed'})}><CheckCircle size={17}/> تأكيد تسليم الطلب للعميل</button></div>}
-      </article>)}
-     </div>
-    </section>)}
-    <section className="employee-order-group employee-completed-group">
-     <h2>الطلبات المكتملة <span>{visibleDone.length}</span></h2>
-     <div className="employee-orders-scroll">
-      {!visibleDone.length&&<div className="employee-empty">{productSearch.trim()?'لا توجد طلبات مطابقة.':'لا توجد طلبات مكتملة حالياً.'}</div>}
-      {visibleDone.slice(0,30).map(o=><article className="employee-order employee-order-done" key={o.id}><div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div><span>{o.customer_phone} · {new Date(o.created_at).toLocaleString('ar-SA')}</span><span>{methodText[o.fulfillment_method]||'طريقة الاستلام غير مسجلة'} · مكتمل</span><small>تم تسجيل التسليم {o.delivered_at?new Date(o.delivered_at).toLocaleString('ar-SA'):''}</small></article>)}
-     </div>
-    </section>
-   </div>
+   <nav className="employee-section-tabs" aria-label="أقسام صفحة الموظف">
+    <button type="button" className={activeTab==='orders'?'active':''} aria-pressed={activeTab==='orders'} onClick={()=>setActiveTab('orders')}>الطلبات <span>{active.length}</span></button>
+    <button type="button" className={activeTab==='products'?'active':''} aria-pressed={activeTab==='products'} onClick={()=>setActiveTab('products')}>المنتجات <span>{products.length}</span></button>
+   </nav>
+   {activeTab==='products'&&(
+    <div className="employee-tab-panel">
+             <section className="employee-stock-section"><div className="employee-stock-heading"><h2>إدارة المنتجات والأسعار</h2><small>اضغط على الصورة لإظهار المنتج أو إخفائه، ويمكنك تعديل سعره مباشرة.</small></div><div className="employee-stock-grid">{products.map(p=><article key={p.id} className={'employee-stock-card '+(p.store_available?'is-available':'is-unavailable')}><button type="button" className="employee-stock-image-button" disabled={productBusy===p.id} onClick={()=>toggleProductAvailability(p)} aria-label={p.store_available?'إخفاء '+p.name:'إظهار '+p.name}><span className="employee-stock-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>🥬</span>}<i>{p.store_available?<Eye size={15}/>:<EyeOff size={15}/>}</i></span></button><b>{p.name}</b><small>{p.store_available?'ظاهر للزبائن':'مخفي من المتجر'}</small><div className="employee-price-edit"><label>السعر الحالي: <strong>{money(p.price)} ريال</strong></label><input type="text" inputMode="numeric" value={priceDrafts[p.id]??String(p.price)} onChange={e=>setPriceDrafts(current=>({...current,[p.id]:e.target.value.replace(/[^0-9]/g,'')}))} aria-label={'السعر الجديد لـ '+p.name} placeholder="السعر بالريال"/><button type="button" disabled={priceBusy===p.id} onClick={()=>saveProductPrice(p)}>{priceBusy===p.id?'جارٍ الحفظ…':'حفظ السعر'}</button></div></article>)}</div>{!products.length&&<div className="employee-empty">لا توجد منتجات مفعّلة حالياً.</div>}</section>
+    </div>
+   )}
+   {activeTab==='orders'&&(
+    <div className="employee-tab-panel">
+             <input className="employee-product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث داخل الطلبات باسم المنتج…" aria-label="البحث باسم المنتج في الطلبات" />
+        <div className="employee-order-groups">
+         {[
+          {key:'new',title:'الطلبات الجديدة',items:visibleActive.filter(o=>o.status==='new')},
+          {key:'confirmed',title:'قيد التجهيز',items:visibleActive.filter(o=>o.status==='confirmed')},
+          {key:'ready',title:'الطلبات الجاهزة',items:visibleActive.filter(o=>o.status==='ready')},
+         ].map(group=><section className="employee-order-group" key={group.key}>
+          <h2>{group.title} <span>{group.items.length}</span></h2>
+          <div className="employee-orders-scroll">
+           {!group.items.length&&<div className="employee-empty">{productSearch.trim()?'لا توجد طلبات مطابقة.':'لا توجد طلبات في هذه المجموعة.'}</div>}
+           {group.items.map(o=><article className="employee-order" key={o.id}>
+            <div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div>
+            <div className="employee-order-meta"><span>{o.customer_phone}</span><span>{new Date(o.created_at).toLocaleString('ar-SA')}</span></div>
+            <div className="employee-status">{statusText[o.status]||o.status}</div>
+            <div className="employee-items">{(o.order_items||[]).map((it,i)=><div key={i}><span>{it.product_name} × {Number(it.quantity).toFixed(2)}</span><b>{money(it.line_total)} ريال</b></div>)}</div>
+            <div className="employee-order-total"><span>الرصيد المستخدم: {money(o.redeemed_balance)} ريال</span><b>المتبقي: {money(Math.max(0,Number(o.total)-Number(o.redeemed_balance)))} ريال</b></div>
+            {o.status==='new'&&<button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'confirmed'})}><CheckCircle size={17}/> استلام الطلب وبدء التجهيز</button>}
+            {o.status==='confirmed'&&<div className="employee-prepare"><label>طريقة استلام العميل<select value={methods[o.id]||'pickup'} onChange={e=>setMethods(v=>({...v,[o.id]:e.target.value}))}><option value="pickup">استلام من المحل</option><option value="delivery">توصيل للعميل (تنسيق مع العميل)</option></select></label><button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'ready',fulfillment_method:methods[o.id]||'pickup'})}><PackageCheck size={17}/> تم تجهيز الطلب</button></div>}
+            {o.status==='ready'&&<div className="employee-ready"><p>{o.fulfillment_method==='delivery'?<Truck size={17}/>:<Store size={17}/>} {methodText[o.fulfillment_method]||'حدد طريقة الاستلام'}</p><button className="employee-primary" disabled={busy===o.id} onClick={()=>changeOrder(o,{status:'completed'})}><CheckCircle size={17}/> تأكيد تسليم الطلب للعميل</button></div>}
+           </article>)}
+          </div>
+         </section>)}
+         <section className="employee-order-group employee-completed-group">
+          <h2>الطلبات المكتملة <span>{visibleDone.length}</span></h2>
+          <div className="employee-orders-scroll">
+           {!visibleDone.length&&<div className="employee-empty">{productSearch.trim()?'لا توجد طلبات مطابقة.':'لا توجد طلبات مكتملة حالياً.'}</div>}
+           {visibleDone.slice(0,30).map(o=><article className="employee-order employee-order-done" key={o.id}><div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div><span>{o.customer_phone} · {new Date(o.created_at).toLocaleString('ar-SA')}</span><span>{methodText[o.fulfillment_method]||'طريقة الاستلام غير مسجلة'} · مكتمل</span><small>تم تسجيل التسليم {o.delivered_at?new Date(o.delivered_at).toLocaleString('ar-SA'):''}</small></article>)}
+          </div>
+         </section>
+        </div>
+    </div>
+   )}
   </main>
  </div>;
 }
