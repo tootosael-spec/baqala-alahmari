@@ -86,7 +86,7 @@ export default function App() {
     const {data:o,error:e}=await supabase.from('orders').insert({
       customer_name:customerName,customer_phone:customerPhone,staff_id:employee?.id||null,shift_key:employee?.shift_key||'morning',
       staff_name:employee?.name||null,total:orderTotal,expected_points:0,redeemed_balance:requestedRedeem,status:'new'
-    }).select('id').single();
+    }).select('id,created_at').single();
     if(e)return setNotice('فشل حفظ الطلب: '+e.message);
     const rows=chosen.map(p=>{
       const price=Number(p.price)||0;
@@ -110,7 +110,10 @@ export default function App() {
         return '• '+p.name+' | الوزن: '+weight+' جرام | سعر الكيلو: '+price.toFixed(2)+' ريال | السعر: '+amount.toFixed(2)+' ريال';
       });
       const netTotal=Math.max(0,orderTotal-requestedRedeem);
-      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('السلام عليكم ورحمة الله وبركاته\nتحية طيبة، طلب جديد من '+customerName+' - '+customerPhone+'\n\nالأصناف:\n'+lines.join('\n')+'\n\nالإجمالي بعد الخصم: '+netTotal.toFixed(2)+' ريال'),'_blank');
+      const orderDate=new Date(o.created_at);
+      const dateText=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',day:'2-digit',month:'2-digit',year:'numeric'}).format(orderDate);
+      const timeText=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Riyadh',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(orderDate);
+      window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent('السلام عليكم ورحمة الله وبركاته\n\n🛒 طلب جديد\nالعميل: '+customerName+'\nالجوال: '+customerPhone+'\nتاريخ الطلب: '+dateText+'\nوقت الطلب: '+timeText+' (بتوقيت السعودية)\n\nالأصناف:\n'+lines.join('\n')+'\n\nالإجمالي بعد الخصم: '+netTotal.toFixed(2)+' ريال\n\nيرجى تجهيز الأصناف حسب الكميات والأوزان الموضحة.'),'_blank');
     }
     setNotice('تم حفظ الطلب بنجاح'+(employee?' وإرساله للموظف':'')+'. يُخصم الرصيد وتُضاف المكافأة بعد تأكيد استلام الطلب.');setPieces({});setAmounts({});setRedeemAmount('0');
   }
