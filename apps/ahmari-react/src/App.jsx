@@ -111,7 +111,7 @@ export default function App() {
       <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار.</p>
       {loading&&<p>جارٍ تحميل المنتجات…</p>}
       <input className="product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث عن اسم المنتج…" aria-label="البحث باسم المنتج" />
-      <div className="floating-total" role="status" aria-live="polite"><ShoppingBasket size={20}/><span>الإجمالي</span><strong>{total.toFixed(2)} ريال</strong></div>
+      <button type="button" className="floating-cart" onClick={()=>document.getElementById('shopping-cart')?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="الانتقال إلى سلة المشتريات"><ShoppingBasket size={25}/><span className="cart-count">{products.filter(p=>p.sale_type==='piece'?(Number(pieces[p.id])||0)>0:(Number(amounts[p.id])||0)>0).length}</span></button>
       {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
         <div className="grid">{items.map(p=><article key={p.id}>
@@ -134,6 +134,11 @@ export default function App() {
           </div>}
         </article>)}</div>
       </section>:null;})}{!filtered.length&&<p className="notice">لا توجد منتجات بهذا الاسم.</p>}</>;})()}
+      <section className="shopping-cart" id="shopping-cart">
+        <h2><ShoppingBasket size={21}/> سلة مشترياتك</h2>
+        {(()=>{const chosen=products.filter(p=>p.sale_type==='piece'?(Number(pieces[p.id])||0)>0:(Number(amounts[p.id])||0)>0);return chosen.length?<div className="cart-lines">{chosen.map(p=>{const price=Number(p.price)||0;const piece=p.sale_type==='piece';const qty=piece?(Number(pieces[p.id])||0):(Number(amounts[p.id])||0)/(price||1);const line=piece?qty*price:Number(amounts[p.id]);return <div className="cart-line" key={p.id}><div className="cart-line-info"><b>{p.name}</b><span>{piece?qty+' حبة × '+price.toFixed(2)+' ريال':(qty.toFixed(3)+' كجم تقريباً × '+price.toFixed(2)+' ريال/كجم')}</span><strong>{line.toFixed(2)} ريال</strong></div><button type="button" className="cart-remove" onClick={()=>piece?setPieces(q=>({...q,[p.id]:0})):setAmounts(q=>({...q,[p.id]:''}))}><Trash2 size={16}/> إزالة</button></div>})}</div>:<p className="empty-cart">سلتك فارغة. اختر المنتجات وأضف الكمية أو المبلغ.</p>})()}
+        <div className="cart-grand-total"><span>إجمالي المشتريات</span><strong>{total.toFixed(2)} ريال</strong></div>
+      </section>
       <section className="customer">
         <h2>بيانات الطلب</h2>
         {customer?<div className="saved-customer"><b>مرحباً {customer.name}</b><span>رقم الجوال: {customer.phone}</span><small>تم حفظ بياناتك، لن نطلبها منك مرة أخرى على هذا الجهاز.</small></div>:<>
