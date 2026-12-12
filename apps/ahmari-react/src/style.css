@@ -141,8 +141,8 @@ article>b,article>span,article label{white-space:normal;overflow-wrap:anywhere;l
 
 
 /* زر الشكاوى العائم ونافذة إرسال الشكوى */
-.floating-complaint{position:fixed;z-index:1101;left:25px;bottom:94px;width:48px;height:48px;border:2px solid #fff;border-radius:50%;background:#d92727;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 5px 20px #0008;cursor:pointer;font:inherit;font-size:9px;font-weight:800;line-height:1.1;transform-origin:center;animation:complaintFloat 1.65s ease-in-out infinite,complaintPulse 2.2s ease-out infinite;will-change:transform,box-shadow}
-.complaint-icon{display:grid;place-items:center;width:19px;height:19px;margin-bottom:1px;border:1.5px solid #fff;border-radius:50%;font-size:14px;font-weight:900}
+.floating-complaint{position:fixed;z-index:1101;left:18px;bottom:94px;width:62px;height:62px;min-width:62px;min-height:62px;border:2px solid #fff;border-radius:50%;background:#d92727;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;box-shadow:0 5px 20px #0008;cursor:pointer;font:inherit;font-size:9px;font-weight:800;line-height:1.1;transform-origin:center;animation:complaintFloat 1.65s ease-in-out infinite,complaintPulse 2.2s ease-out infinite;will-change:transform,box-shadow}
+.complaint-icon{display:grid;place-items:center;width:22px;height:22px;margin-bottom:1px;border:1.5px solid #fff;border-radius:50%;font-size:14px;font-weight:900}
 @keyframes complaintFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-9px) scale(1.06)}}
 @keyframes complaintPulse{0%,100%{box-shadow:0 5px 16px #0007,0 0 0 0 #d9272755}50%{box-shadow:0 8px 23px #0009,0 0 0 8px #d9272700}}
 .complaint-overlay{position:fixed;inset:0;z-index:4000;display:flex;align-items:center;justify-content:center;padding:14px;background:rgba(10,22,16,.78);backdrop-filter:blur(5px);animation:welcomeFade .25s ease both}
