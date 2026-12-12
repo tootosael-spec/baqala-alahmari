@@ -290,7 +290,7 @@ export default function App() {
     if(!referralInfo?.referral_code)return;
     const inviteUrl=new URL('https://baqala-alahmari-react.pages.dev/');
     inviteUrl.searchParams.set('ref',referralInfo.referral_code);
-    const message='يسعدني دعوتك إلى متجر تموينات الأحمري للخضار والفواكه الطازجة. افتح الرابط واطلب بسهولة: '+inviteUrl.toString()+'\n\nوعند إتمام أول طلب مستلم تُضاف لي مكافأة دعوة بقيمة 3 ريالات.';
+    const message='يسعدني دعوتك إلى متجر تموينات الأحمري للخضار والفواكه الطازجة. افتح الرابط واطلب بسهولة: '+inviteUrl.toString()+'\n\nوعندما يصل إجمالي مشترياتك المؤكدة والمستلمة إلى 15 ريالاً، أحصل أنا على مكافأة دعوة بقيمة 3 ريالات.';
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
   }
 
@@ -455,7 +455,7 @@ ${message}
         <div className="invite-symbol"><UserPlus size={30}/></div>
         <p className="invite-kicker">شارك الخير مع من تحب</p>
         <h2 id="invite-title">دعوة صديق</h2>
-        <p className="invite-intro">ادعُ أصدقاءك إلى متجر الأحمري، واكسب 3 ريالات في محفظتك عن كل صديق يُكمل أول طلب ويستلمه.</p>
+        <p className="invite-intro">ادعُ أصدقاءك إلى متجر الأحمري، واكسب 3 ريالات عندما يصل إجمالي مشتريات الصديق المؤكدة والمستلمة إلى 15 ريالاً.</p>
         {referralLoading&&<p className="invite-status">جارٍ تجهيز رمز دعوتك…</p>}
         {referralMessage&&<p className="invite-status invite-status-error" role="alert">{referralMessage}</p>}
         {referralInfo&&<>
