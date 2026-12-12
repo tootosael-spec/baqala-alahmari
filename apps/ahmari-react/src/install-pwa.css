@@ -1,4 +1,4 @@
-.pwa-install-fab{position:fixed;left:16px;bottom:calc(18px + env(safe-area-inset-bottom,0px));z-index:1200;display:flex;align-items:center;gap:9px;padding:11px 16px 11px 13px;border:0;border-radius:999px;background:linear-gradient(135deg,#176b3a,#218c55);color:#fff;font:700 14px Tahoma,Arial,sans-serif;box-shadow:0 7px 22px #124c3280;cursor:pointer;animation:pwaFabFloat 2.8s ease-in-out infinite}
+.pwa-install-fab{position:fixed;left:16px;top:calc(12px + env(safe-area-inset-top,0px));z-index:1200;display:flex;align-items:center;gap:9px;padding:11px 16px 11px 13px;border:0;border-radius:999px;background:linear-gradient(135deg,#176b3a,#218c55);color:#fff;font:700 14px Tahoma,Arial,sans-serif;box-shadow:0 7px 22px #124c3280;cursor:pointer;animation:pwaFabFloat 2.8s ease-in-out infinite}
 .pwa-install-icon{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#ffffff26}
 .pwa-install-fab i{position:absolute;inset:-5px;border:2px solid #238b55;border-radius:999px;opacity:0;animation:pwaFabPulse 2.8s ease-out infinite;pointer-events:none}
 @keyframes pwaFabFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
