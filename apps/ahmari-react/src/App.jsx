@@ -133,7 +133,7 @@ export default function App() {
               <input type="text" inputMode="decimal" placeholder="مثلاً 5 أو 10 أو 20" value={amounts[p.id]??''} onChange={e=>setAmounts(q=>({...q,[p.id]:e.target.value}))}/>
               <button type="button" className="clear-amount" aria-label="مسح المبلغ" title="مسح المبلغ" onClick={()=>setAmounts(q=>({...q,[p.id]:''}))}><Trash2 size={16}/> مسح</button>
             </div>
-            {Number(p.price)>0&&Number(amounts[p.id])>0&&<small className={`grams-hint ${(Number(amounts[p.id])/Number(p.price)*1000)<200?'grams-error':''}`}>{(Number(amounts[p.id])/Number(p.price)*1000)<200?'أقل من الحد الأدنى (200 جرام)':'الكمية التقريبية: '+(Number(amounts[p.id])/Number(p.price)*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام'}</small>}
+            <small className={`grams-hint ${!amounts[p.id]?'grams-empty ':''}${Number(p.price)>0&&Number(amounts[p.id])>0&&(Number(amounts[p.id])/Number(p.price)*1000)<200?'grams-error':''}`} aria-live="polite">{Number(p.price)>0&&Number(amounts[p.id])>0?((Number(amounts[p.id])/Number(p.price)*1000)<200?'أقل من الحد الأدنى (200 جرام)':'الكمية التقريبية: '+(Number(amounts[p.id])/Number(p.price)*1000).toLocaleString('ar-SA',{maximumFractionDigits:0})+' جرام'):' '}</small>
           </div>}
         </article>)}</div>
       </section>:null;})}{!filtered.length&&<p className="notice">لا توجد منتجات بهذا الاسم.</p>}</>;})()}
