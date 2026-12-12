@@ -353,21 +353,24 @@ ${message}
     const requestedRedeem=Math.min(orderTotal,Math.max(0,Number(redeemAmount)||0));
     if(requestedRedeem>balance)return setNotice('الرصيد المطلوب أكبر من رصيدك المتاح');
     const pendingCode=localStorage.getItem('ahmari_pending_referral');
-    const {data:o,error:e}=await supabase.from('orders').insert({
-      customer_name:customerName,customer_phone:customerPhone,staff_id:employee?.id||null,shift_key:employee?.shift_key||'morning',
-      staff_name:employee?.name||null,total:orderTotal,expected_points:0,redeemed_balance:requestedRedeem,status:'new',
-      referral_code:pendingCode||null
-    }).select('id,created_at').single();
-    if(e)return setNotice('فشل حفظ الطلب: '+e.message);
-    if(pendingCode){localStorage.removeItem('ahmari_pending_referral');setPendingReferralCode('');}
     const rows=chosen.map(p=>{
       const price=Number(p.price)||0;
       const quantity=p.sale_type==='piece'?(Number(pieces[p.id])||0):((Number(weights[p.id])||0)>0?(Number(weights[p.id])||0):(Number(amounts[p.id])||0)/(price||1));
       const lineTotal=quantity*price;
-      return {order_id:o.id,product_id:String(p.id).startsWith('local-')?null:p.id,product_name:p.name,quantity,unit_price:price,line_total:lineTotal};
+      return {product_id:String(p.id).startsWith('local-')?null:p.id,product_name:p.name,quantity,unit_price:price,line_total:lineTotal};
     });
-    const {error:ie}=await supabase.from('order_items').insert(rows);
-    if(ie)return setNotice('حُفظ الطلب لكن تعذر حفظ الأصناف: '+ie.message);
+    const {data:submitted,error:e}=await supabase.rpc('submit_store_order',{
+      p_order:{
+        customer_name:customerName,customer_phone:customerPhone,staff_id:employee?.id||null,
+        shift_key:employee?.shift_key||'morning',staff_name:employee?.name||null,
+        total:orderTotal,redeemed_balance:requestedRedeem,referral_code:pendingCode||null
+      },
+      p_items:rows
+    });
+    if(e)return setNotice('فشل حفظ الطلب: '+e.message);
+    const o=Array.isArray(submitted)?submitted[0]:submitted;
+    if(!o?.id||!o?.created_at)return setNotice('تم إرسال الطلب لكن لم تصل بيانات تأكيده. يرجى التواصل مع المتجر قبل إعادة الإرسال.');
+    if(pendingCode){localStorage.removeItem('ahmari_pending_referral');setPendingReferralCode('');}
     const saved={name:customerName,phone:customerPhone};
     localStorage.setItem('ahmari_customer',JSON.stringify(saved));setCustomer(saved);
     if(employee?.phone){
