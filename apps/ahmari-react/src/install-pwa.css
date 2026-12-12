@@ -1,4 +1,5 @@
-.pwa-install-fab{position:static !important;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:14px 0 0;padding:11px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#176b3a,#218c55);color:#fff;font:700 14px Tahoma,Arial,sans-serif;box-shadow:none;cursor:pointer;animation:none !important}
+.pwa-install-fab{position:static !important;display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin:14px 0 0;padding:11px 16px;border:0;border-radius:12px;background:linear-gradient(135deg,#176b3a,#218c55);color:#fff;font:700 14px Tahoma,Arial,sans-serif;box-shadow:0 4px 14px #176b3a30;cursor:pointer;transform-origin:center;animation:pwaInstallPulse 1.8s ease-in-out infinite}
+@keyframes pwaInstallPulse{0%,100%{transform:scale(1);box-shadow:0 4px 14px #176b3a30}50%{transform:scale(1.025);box-shadow:0 7px 21px #176b3a55}}
 .employee-header .pwa-install-fab{flex-basis:100%;margin-top:12px}
 .pwa-install-icon{width:29px;height:29px;border-radius:50%;display:grid;place-items:center;background:#ffffff26}
 .pwa-install-overlay{position:fixed;inset:0;z-index:1300;background:#0009;display:grid;place-items:center;padding:18px}
