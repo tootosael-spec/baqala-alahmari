@@ -29,9 +29,17 @@ export default function AdminApp(){
 
  useEffect(()=>{
   if(!supabaseReady){setMessage('إعداد الاتصال بقاعدة البيانات غير مكتمل.');setLoading(false);return;}
-  supabase.auth.getSession().then(({data})=>{const s=data.session;if(s?.user?.email?.toLowerCase()===ADMIN_EMAIL&&s.user.email_confirmed_at)setSession(s);else if(s)supabase.auth.signOut();setLoading(false);});
+  let live=true;
   const {data:{subscription}}=supabase.auth.onAuthStateChange((_e,s)=>{if(s?.user?.email?.toLowerCase()===ADMIN_EMAIL&&s.user.email_confirmed_at)setSession(s);else setSession(null);});
-  return()=>subscription.unsubscribe();
+  let timeoutId;
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('تأخر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد تحميل الصفحة.')),10000);});
+  Promise.race([supabase.auth.getSession(),timeout]).then(({data})=>{
+   if(!live)return;
+   const s=data.session;
+   if(s?.user?.email?.toLowerCase()===ADMIN_EMAIL&&s.user.email_confirmed_at)setSession(s);
+   else if(s)supabase.auth.signOut();
+  }).catch(error=>{if(live)setMessage(error?.message||'تعذر التحقق من جلسة الإدارة.');}).finally(()=>{clearTimeout(timeoutId);if(live)setLoading(false);});
+  return()=>{live=false;clearTimeout(timeoutId);subscription.unsubscribe();};
  },[]);
  useEffect(()=>{if(session)loadAll();},[session]);
  useEffect(()=>{if(tab==='products'&&pid){document.getElementById('product-editor')?.scrollIntoView({behavior:'smooth',block:'start'});document.getElementById('product-editor-name')?.focus({preventScroll:true});}},[pid,tab]);
