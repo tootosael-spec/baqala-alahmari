@@ -7,13 +7,12 @@ export default function InstallPWA() {
   const [installed, setInstalled] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const isEmployee = window.location.pathname.startsWith('/employee');
+  const isAdmin = window.location.pathname.startsWith('/admin');
   const appName = isEmployee ? 'تطبيق موظفي الأحمري' : 'متجر تموينات الأحمري';
 
   useEffect(() => {
     const standalone = window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
-    let saved = false;
-    try { saved = localStorage.getItem('ahmari_pwa_installed') === 'yes'; } catch {}
-    if (standalone || saved) setInstalled(true);
+    if (standalone) setInstalled(true);
 
     const onPrompt = event => {
       event.preventDefault();
@@ -23,7 +22,6 @@ export default function InstallPWA() {
       setInstalled(true);
       setInstallEvent(null);
       setHelpOpen(false);
-      try { localStorage.setItem('ahmari_pwa_installed', 'yes'); } catch {}
     };
     window.addEventListener('beforeinstallprompt', onPrompt);
     window.addEventListener('appinstalled', onInstalled);
@@ -42,12 +40,11 @@ export default function InstallPWA() {
     const choice = await installEvent.userChoice;
     if (choice?.outcome === 'accepted') {
       setInstalled(true);
-      try { localStorage.setItem('ahmari_pwa_installed', 'yes'); } catch {}
     }
     setInstallEvent(null);
   }
 
-  if (installed) return null;
+  if (installed || isAdmin) return null;
   return <>
     <button type="button" className="pwa-install-fab" onClick={install} aria-label={'تثبيت ' + appName}>
       <span className="pwa-install-icon"><Download size={19}/></span>
