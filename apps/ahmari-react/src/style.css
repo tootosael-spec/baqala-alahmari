@@ -77,3 +77,7 @@ footer{text-align:center;color:#fff;padding:20px;font-size:13px}
  .cart-grand-total{padding:13px 11px;font-size:14px}
  .cart-grand-total strong{font-size:19px}
 }
+
+.grams-hint{display:inline-flex;align-items:center;width:max-content;max-width:100%;margin-top:7px;padding:5px 9px;border-radius:8px;background:#e9f5e7;color:#205d32;font-size:12px;font-weight:700}
+.cart-weight-edit{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.cart-weight-edit .grams-hint{margin:0}
