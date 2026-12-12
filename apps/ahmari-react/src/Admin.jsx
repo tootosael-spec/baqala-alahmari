@@ -40,12 +40,25 @@ export default function AdminApp(){
  async function register(){setMessage('');if(email.trim().toLowerCase()!==ADMIN_EMAIL)return setMessage('البريد الإداري محدد مسبقاً.');if(password.length<8)return setMessage('كلمة المرور يجب ألا تقل عن 8 أحرف.');const {data,error}=await supabase.auth.signUp({email:ADMIN_EMAIL,password,options:{emailRedirectTo:'https://baqala-alahmari-react.pages.dev/admin'}});if(error)return setMessage('تعذر إنشاء الحساب: '+error.message);setPassword('');if(data.session&&data.user?.email_confirmed_at)setSession(data.session);else setMessage('إذا كان الحساب جديداً ستصلك رسالة تأكيد على البريد. افتحها ثم ارجع وسجّل الدخول.');}
  async function resendConfirmation(){if(resendSeconds>0)return;setMessage('');const {error}=await supabase.auth.resend({type:'signup',email:ADMIN_EMAIL,options:{emailRedirectTo:'https://baqala-alahmari-react.pages.dev/admin'}});if(error){if(/rate limit|too many requests|over_email_send_rate_limit/i.test(error.message||''))startResendWait();setMessage('تعذر إعادة إرسال التأكيد: '+error.message);}else setMessage('تم طلب إعادة إرسال رسالة التأكيد إلى البريد الإداري.');}
  async function reset(){const {error}=await supabase.auth.resetPasswordForEmail(ADMIN_EMAIL,{redirectTo:'https://baqala-alahmari-react.pages.dev/admin'});setMessage(error?'تعذر إرسال الرابط: '+error.message:'إذا كان الحساب مسجلاً فسيصلك رابط استعادة كلمة المرور.');}
- async function loadAll(){setLoading(true);const [p,s,n,c]=await Promise.all([
-  supabase.from('products').select('*').order('name'),
-  supabase.from('staff').select('*').order('shift_key'),
-  supabase.from('orders').select('id,customer_name,customer_phone,total,created_at,staff_name,shift_key,redeemed_balance,status').in('status',['new','confirmed','ready']).order('created_at',{ascending:false}),
-  supabase.from('orders').select('id,customer_name,customer_phone,total,created_at,staff_name,shift_key,earned_balance,redeemed_balance,order_items(product_name,quantity,unit_price,line_total)').eq('status','completed').order('created_at',{ascending:false}).limit(200)
- ]);const err=[p.error,s.error,n.error,c.error].find(Boolean);if(err)setMessage('تعذر تحميل البيانات: '+err.message);setProducts(p.data||[]);setStaff(s.data||[]);setPending(n.data||[]);setCompleted(c.data||[]);setLoading(false);}
+ async function loadAll(){
+  if(!supabaseReady){setMessage('إعداد الاتصال بقاعدة البيانات غير مكتمل.');setLoading(false);return;}
+  setLoading(true);setMessage('');
+  let timeoutId;
+  try{
+   const requests=Promise.all([
+    supabase.from('products').select('*').order('name'),
+    supabase.from('staff').select('*').order('shift_key'),
+    supabase.from('orders').select('id,customer_name,customer_phone,total,created_at,staff_name,shift_key,redeemed_balance,status').in('status',['new','confirmed','ready']).order('created_at',{ascending:false}),
+    supabase.from('orders').select('id,customer_name,customer_phone,total,created_at,staff_name,shift_key,earned_balance,redeemed_balance,order_items(product_name,quantity,unit_price,line_total)').eq('status','completed').order('created_at',{ascending:false}).limit(200)
+   ]);
+   const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('انتهت مهلة الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم اضغط تحديث مرة أخرى.')),20000);});
+   const [p,s,n,c]=await Promise.race([requests,timeout]);
+   const err=[p.error,s.error,n.error,c.error].find(Boolean);
+   if(err){setMessage('تعذر تحميل البيانات: '+err.message);}
+   else{setProducts(p.data||[]);setStaff(s.data||[]);setPending(n.data||[]);setCompleted(c.data||[]);}
+  }catch(error){setMessage('تعذر تحديث البيانات: '+(error?.message||'خطأ غير معروف'));}
+  finally{clearTimeout(timeoutId);setLoading(false);}
+ }
  async function saveProduct(e){e.preventDefault();const parsedPrice=Number(cleanMoney(pf.price));if(pf.price===''||!Number.isFinite(parsedPrice)||parsedPrice<0)return setMessage('أدخل سعراً صحيحاً، ويمكن استخدام الهللات مثل 5.25 أو 5.50 أو 5.75.');if(selectedImage&&(!['image/jpeg','image/png','image/webp','image/gif'].includes(selectedImage.type)||selectedImage.size>5*1024*1024))return setMessage('اختر صورة JPG أو PNG أو WEBP أو GIF بحجم لا يتجاوز 5 ميجابايت.');setSaving(true);let imageUrl=pf.image_url;if(selectedImage){const ext=({ 'image/jpeg':'jpg','image/png':'png','image/webp':'webp','image/gif':'gif'})[selectedImage.type];const path=`${Date.now()}-${Math.random().toString(36).slice(2)}.${ext}`;const {error:uploadError}=await supabase.storage.from('product-images').upload(path,selectedImage,{cacheControl:'3600',upsert:false,contentType:selectedImage.type});if(uploadError){setSaving(false);return setMessage('تعذر رفع الصورة: '+uploadError.message);}imageUrl=supabase.storage.from('product-images').getPublicUrl(path).data.publicUrl;}const payload={...pf,image_url:imageUrl,price:parsedPrice};const r=pid?await supabase.from('products').update(payload).eq('id',pid):await supabase.from('products').insert(payload);setSaving(false);if(r.error)return setMessage('تعذر حفظ المنتج: '+r.error.message);setPf(blankProduct);setPid(null);setSelectedImage(null);setMessage('تم حفظ المنتج.');loadAll();}
  function editProduct(p){setPid(p.id);setSelectedImage(null);setPf({name:p.name,category:p.category,price:String(p.price),sale_type:p.sale_type||'kg',image_url:p.image_url||'',active:p.active});setTab('products');}
  async function toggleProduct(p){const {error}=await supabase.from('products').update({active:!p.active}).eq('id',p.id);if(error)return setMessage(error.message);loadAll();}
