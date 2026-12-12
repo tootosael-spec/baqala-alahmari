@@ -23,3 +23,11 @@
 .employee-order-group .employee-order{margin-top:0;margin-bottom:10px}
 .employee-order-group .employee-order:last-child{margin-bottom:0}
 @media(max-width:560px){.employee-order-group .employee-orders-scroll{height:34vh;min-height:120px;max-height:300px}}
+
+.employee-section-tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:16px 0 12px;padding:5px;background:#eef2f4;border:1px solid #dce3e7;border-radius:13px}
+.employee-section-tabs button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:46px;border:0;border-radius:10px;background:transparent;color:#34424b;font:inherit;font-weight:700;cursor:pointer}
+.employee-section-tabs button.active{background:#185f9b;color:#fff;box-shadow:0 2px 7px #00000018}
+.employee-section-tabs button span{display:inline-flex;align-items:center;justify-content:center;min-width:23px;height:23px;padding:0 6px;border-radius:20px;background:#ffffff38;font-size:12px}
+.employee-tab-panel{min-width:0;animation:employeeTabIn .16s ease-out}
+@keyframes employeeTabIn{from{opacity:.75;transform:translateY(3px)}to{opacity:1;transform:translateY(0)}}
+.employee-tab-panel .employee-stock-section{margin-top:0}
