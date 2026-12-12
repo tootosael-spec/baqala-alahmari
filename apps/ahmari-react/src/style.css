@@ -174,3 +174,17 @@ article>b,article>span,article label{white-space:normal;overflow-wrap:anywhere;l
 .category-leafy>h2,.category-veg>h2{color:#fff}
 .category-fruit{background:#c62828;color:#fff}
 .category-fruit>h2{color:#fff}
+
+
+/* الخلفية العامة البيضاء وألوان مساحات الأقسام */
+body,.page{background:#fff;color:#17251c}
+h1,main>p,footer{color:#17251c}
+.category-section{padding:12px;border-radius:16px}
+.category-dates{background:#111;color:#fff}
+.category-dates>h2{color:#fff}
+.category-leafy{background:#2e7d32;color:#fff}
+.category-leafy>h2{color:#fff}
+.category-veg{background:#f2d34f;color:#17251c}
+.category-veg>h2{color:#17251c}
+.category-fruit{background:#c62828;color:#fff}
+.category-fruit>h2{color:#fff}
