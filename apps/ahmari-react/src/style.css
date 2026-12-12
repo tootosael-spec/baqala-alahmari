@@ -85,11 +85,13 @@ footer{text-align:center;color:#fff;padding:20px;font-size:13px}
 .grams-hint.grams-error{background:#fff0ed;color:#a52e24;border:1px solid #f2c9c3}
 
 
-/* منع خروج النصوص ومحتويات بطاقات المنتجات عن حدود الشريحة */
-.grid{grid-template-columns:repeat(auto-fill,minmax(min(135px,100%),1fr))}
+/* منع خروج النصوص مع الإبقاء على أبعاد الشرائح والخانات الأصلية */
 article{min-width:0;max-width:100%;overflow:hidden}
-article>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
-article>b,article>span{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+article>b,article>span,article label{white-space:normal;overflow-wrap:anywhere;line-height:1.5}
+.purchase-field,.amount-entry{min-width:0;max-width:100%;width:100%}
+.purchase-field input,.amount-entry input,.clear-amount{box-sizing:border-box}
+.amount-entry input{flex:1 1 0;min-width:0}
+.clear-amount{flex:0 0 auto}
 .cart-line,.cart-line-info{min-width:0;max-width:100%}
 .cart-line-info>*{min-width:0;max-width:100%;overflow-wrap:anywhere}
 @media(max-width:480px){
