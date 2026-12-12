@@ -268,3 +268,14 @@ h1,main>p,footer{color:#17251c}
 .invite-intro{margin:0 auto 18px;max-width:330px;color:#5d6c7d;font-size:13px;line-height:1.9}
 .invite-share{width:100%;display:flex;align-items:center;justify-content:center;gap:9px;padding:13px;border:0;border-radius:13px;background:#168b4b;color:#fff;font:inherit;font-size:14px;font-weight:800;cursor:pointer}
 .invite-cancel{width:100%;margin-top:8px;padding:10px;border:1px solid #d8e5f5;border-radius:11px;background:#fff;color:#53677e;font:inherit;font-size:13px;cursor:pointer}
+
+
+.invite-status{margin:10px 0;padding:10px 12px;border-radius:12px;background:#edf4ff;color:#315b8f;font-size:12px;line-height:1.7}
+.invite-status-error{background:#fff4e8;color:#9a5417}
+.invite-code-card{display:flex;flex-direction:column;gap:5px;margin:12px 0;padding:13px;border:1px dashed #83aee7;border-radius:14px;background:#f0f6ff}
+.invite-code-card small{color:#59799e;font-size:11px}
+.invite-code-card strong{color:#145ba8;font-size:25px;letter-spacing:3px;font-weight:900}
+.invite-stats{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0 15px}
+.invite-stats>div{display:flex;flex-direction:column;gap:4px;padding:11px 7px;border:1px solid #e0eaf7;border-radius:12px;background:#fff}
+.invite-stats b{color:#1766b3;font-size:17px}
+.invite-stats span{color:#65758a;font-size:11px}
