@@ -71,6 +71,18 @@ export default function App() {
   const [customAllocations,setCustomAllocations]=useState({});
   const [budgetNotice,setBudgetNotice]=useState('');
   const [budgetProductSearch,setBudgetProductSearch]=useState('');
+  const [floatingGuideOpen,setFloatingGuideOpen]=useState(false);
+
+  useEffect(()=>{
+    try {
+      if(localStorage.getItem('ahmari_floating_guide_seen')!=='yes') setFloatingGuideOpen(true);
+    } catch { setFloatingGuideOpen(true); }
+  },[]);
+
+  function closeFloatingGuide(){
+    setFloatingGuideOpen(false);
+    try { localStorage.setItem('ahmari_floating_guide_seen','yes'); } catch {}
+  }
 
   useEffect(()=>{
     try {
@@ -491,6 +503,23 @@ ${message}
         <button type="button" className="complaint-cancel" onClick={()=>setComplaintOpen(false)}>إلغاء</button>
         <small className="complaint-privacy">شكراً لمساعدتنا على تحسين خدمتنا 🌿</small>
       </div>
+    </div>}
+    {floatingGuideOpen&&<div className="floating-guide-overlay" role="dialog" aria-modal="true" aria-labelledby="floating-guide-title">
+      <section className="floating-guide-modal">
+        <button type="button" className="floating-guide-close" onClick={closeFloatingGuide} aria-label="إغلاق">×</button>
+        <div className="floating-guide-mark">✨</div>
+        <p className="floating-guide-kicker">تجربة تسوّق أسهل وأذكى</p>
+        <h2 id="floating-guide-title">اكتشف الأزرار العائمة في المتجر</h2>
+        <p className="floating-guide-intro">جهّزنا لك اختصارات تساعدك تتسوّق براحتك وتستفيد من خدمات المتجر.</p>
+        <div className="floating-guide-list">
+          <article className="floating-guide-item guide-cart"><span className="guide-icon">🛒</span><div><b>سلة مشترياتك</b><p>ينقلك مباشرة إلى سلتك لمراجعة الأصناف والكميات والإجمالي قبل إرسال الطلب.</p></div></article>
+          <article className="floating-guide-item guide-invite"><span className="guide-icon">👥</span><div><b>دعوة صديق</b><p>شارك رابط دعوتك مع أصدقائك، واكسب 3 ريالات عندما يصل إجمالي مشتريات صديقك المؤكدة والمستلمة إلى 15 ريالاً.</p></div></article>
+          <article className="floating-guide-item guide-budget"><span className="guide-icon">🧺</span><div><b>شكّل سلتك</b><p>حدد ميزانيتك، ثم وزّع المبلغ على المنتجات، وشاهد المتبقي من ميزانيتك قبل إضافة التشكيلة إلى السلة.</p></div></article>
+          <article className="floating-guide-item guide-complaint"><span className="guide-icon">✉️</span><div><b>شكوى أو ملاحظة</b><p>أرسل ملاحظتك مباشرة إلى موظف المتجر عبر واتساب لمتابعتها والاهتمام بها.</p></div></article>
+        </div>
+        <button type="button" className="floating-guide-start" onClick={closeFloatingGuide}>تمام، ابدأ التسوّق</button>
+        <small className="floating-guide-note">يمكنك استخدام هذه الأزرار في أي وقت أثناء التسوّق.</small>
+      </section>
     </div>}
     <footer>خضار تموينات الأحمري · حي المنار</footer>
   </div>;
