@@ -99,3 +99,21 @@ article>b,article>span,article label{white-space:normal;overflow-wrap:anywhere;l
  .cart-line-info{flex:1 1 100%;width:100%}
  .cart-remove{align-self:flex-end}
 }
+
+
+/* توحيد كروت المنتجات وحجز مساحة رسالة الوزن دون إزاحة العناصر */
+.grid{align-items:stretch}
+.grid article{height:330px;min-height:330px;max-height:330px;min-width:0;display:flex;flex-direction:column;overflow:hidden}
+.grid article .pic{flex:0 0 120px;height:120px;min-height:120px}
+.grid article>b{flex:0 0 auto;min-height:18px}
+.grid article>.purchase-field{flex:1 1 auto;min-height:0;display:flex;flex-direction:column}
+.grid article .amount-entry{flex:0 0 auto;min-height:38px;align-items:stretch}
+.grid article .amount-entry input{width:0;flex:1 1 0;min-width:0;height:38px}
+.grid article .clear-amount{flex:0 0 auto;min-width:58px;white-space:nowrap;padding-inline:8px}
+.grid article .grams-hint{flex:0 0 30px;min-height:30px;height:30px;width:100%;max-width:100%;margin:0;padding:4px 7px;display:flex;align-items:center;justify-content:center;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px;line-height:1.2}
+.grid article .grams-hint.grams-empty{visibility:hidden}
+@media(max-width:480px){
+ .grid article{height:330px;min-height:330px;max-height:330px;padding:10px;gap:7px}
+ .grid article .clear-amount{min-width:56px;padding-inline:6px;font-size:12px}
+ .grid article .grams-hint{font-size:10px;padding-inline:4px}
+}
