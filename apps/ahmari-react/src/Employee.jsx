@@ -23,16 +23,28 @@ export default function EmployeeApp(){
 
  useEffect(()=>{let live=true;(async()=>{
   if(!supabaseReady){setMessage('الاتصال بقاعدة البيانات غير جاهز.');setLoading(false);return;}
-  const {data:{session:s}}=await supabase.auth.getSession();
-  if(s?.user){if(live)await verifyEmployee(s);}
-  else if(live)setLoading(false);
+  let timeoutId;
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('تأخر الاتصال بخدمة تسجيل الدخول. تحقق من الإنترنت ثم أعد تحميل الصفحة.')),10000);});
+  try {
+   const {data:{session:s}}=await Promise.race([supabase.auth.getSession(),timeout]);
+   if(s?.user){if(live)await verifyEmployee(s);}
+   else if(live)setLoading(false);
+  } catch(error) {
+   if(live){setMessage(error?.message||'تعذر التحقق من جلسة الموظف.');setLoading(false);}
+  } finally {clearTimeout(timeoutId);}
  })();return()=>{live=false};},[]);
 
  async function verifyEmployee(s){
   setLoading(true);setMessage('');
-  const {data,error}=await supabase.from('staff').select('id,name,employee_number,shift_key,start_time,end_time,active,portal_enabled').eq('auth_user_id',s.user.id).eq('active',true).eq('portal_enabled',true).maybeSingle();
-  if(error||!data){setSession(null);setStaff(null);setMessage('هذا الحساب غير مفعّل من الإدارة أو أن الموظف موقوف. راجع المدير.');setLoading(false);return;}
-  setSession(s);setStaff(data);await loadOrders(data);setLoading(false);
+  let timeoutId;
+  const request=supabase.from('staff').select('id,name,employee_number,shift_key,start_time,end_time,active,portal_enabled').eq('auth_user_id',s.user.id).eq('active',true).eq('portal_enabled',true).maybeSingle();
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('انتهت مهلة التحقق من صلاحية الموظف. أعد المحاولة بعد التأكد من الإنترنت.')),12000);});
+  try {
+   const {data,error}=await Promise.race([request,timeout]);
+   if(error||!data){setSession(null);setStaff(null);setMessage('هذا الحساب غير مفعّل من الإدارة أو أن الموظف موقوف. راجع المدير.');return;}
+   setSession(s);setStaff(data);await loadOrders(data);
+  } catch(error) {setMessage(error?.message||'تعذر التحقق من حساب الموظف.');}
+  finally {clearTimeout(timeoutId);setLoading(false);}
  }
 
  async function login(e){e.preventDefault();const normalized=normalizePhone(phone);if(!/^9665\d{8}$/.test(normalized)){setMessage('أدخل رقم جوال سعودي صحيح يبدأ بـ 05 أو 9665.');return;}setLoading(true);setMessage('');
@@ -46,9 +58,15 @@ export default function EmployeeApp(){
 
  async function loadOrders(person=staff){
   if(!person)return;
-  const {data,error}=await supabase.from('orders').select('id,customer_name,customer_phone,total,redeemed_balance,status,fulfillment_method,created_at,prepared_at,delivered_at,order_items(product_name,quantity,unit_price,line_total)').eq('staff_id',person.id).in('status',['new','confirmed','ready','completed']).order('created_at',{ascending:false}).limit(100);
-  if(error){setMessage('تعذر تحميل الطلبات: '+error.message);return;}
-  setOrders(data||[]);
+  let timeoutId;
+  const request=supabase.from('orders').select('id,customer_name,customer_phone,total,redeemed_balance,status,fulfillment_method,created_at,prepared_at,delivered_at,order_items(product_name,quantity,unit_price,line_total)').eq('staff_id',person.id).in('status',['new','confirmed','ready','completed']).order('created_at',{ascending:false}).limit(100);
+  const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('انتهت مهلة تحميل الطلبات. اضغط تحديث بعد التأكد من الإنترنت.')),12000);});
+  try {
+   const {data,error}=await Promise.race([request,timeout]);
+   if(error){setMessage('تعذر تحميل الطلبات: '+error.message);return;}
+   setOrders(data||[]);
+  } catch(error) {setMessage(error?.message||'تعذر تحميل الطلبات.');}
+  finally {clearTimeout(timeoutId);}
  }
  async function changeOrder(o,changes){
   setBusy(o.id);setMessage('');
