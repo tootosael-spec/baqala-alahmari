@@ -34,28 +34,50 @@ export default function App() {
 
   useEffect(()=>{
     let live=true;
+    if(!supabaseReady){
+      setNotice('تعذر الاتصال بالخدمة حالياً. حاول مرة أخرى لاحقاً.');
+      setLoading(false);
+      return;
+    }
+
+    // Load products independently: a slow staff lookup must never hide the catalog.
+    let productTimer;
     (async()=>{
-      if(!supabaseReady){setNotice('تعذر الاتصال بالخدمة حالياً. حاول مرة أخرى لاحقاً.');setLoading(false);return;}
-      let timeoutId;
       try {
-        const requests=Promise.all([
-          supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).order('name'),
-          supabase.from('staff').select('id,name,phone,shift_key,start_time,end_time').eq('active',true)
-        ]);
-        const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('تأخر الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم أعد تحميل الصفحة.')),12000);});
-        const [p,s]=await Promise.race([requests,timeout]);
+        const request=supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).order('name');
+        const timeout=new Promise((_,reject)=>{
+          productTimer=setTimeout(()=>reject(new Error('تأخر تحميل المنتجات. تحقق من الإنترنت ثم أعد المحاولة.')),20000);
+        });
+        const result=await Promise.race([request,timeout]);
         if(!live)return;
-        if(p.error)setNotice('تعذر تحميل المنتجات: '+p.error.message);
-        else setProducts(p.data||[]);
-        if(!s.error)setStaff(s.data||[]);
+        if(result.error)setNotice('تعذر تحميل المنتجات: '+result.error.message);
+        else setProducts(result.data||[]);
       } catch(error) {
-        if(live)setNotice(error?.message||'تعذر تحميل بيانات المتجر. حاول تحديث الصفحة.');
+        if(live)setNotice(error?.message||'تعذر تحميل المنتجات. حاول تحديث الصفحة.');
       } finally {
-        clearTimeout(timeoutId);
+        clearTimeout(productTimer);
         if(live)setLoading(false);
       }
     })();
-    return()=>{live=false;};
+
+    // Staff data is optional for displaying products and has its own short timeout.
+    let staffTimer;
+    (async()=>{
+      try {
+        const request=supabase.from('staff').select('id,name,phone,shift_key,start_time,end_time').eq('active',true);
+        const timeout=new Promise((_,reject)=>{
+          staffTimer=setTimeout(()=>reject(new Error('تأخر تحميل بيانات الموظف')),8000);
+        });
+        const result=await Promise.race([request,timeout]);
+        if(live&&!result.error)setStaff(result.data||[]);
+      } catch {
+        if(live)setStaff([]);
+      } finally {
+        clearTimeout(staffTimer);
+      }
+    })();
+
+    return()=>{live=false;clearTimeout(productTimer);clearTimeout(staffTimer);};
   },[]);
 
   const walletPhone=customer?.phone||phone;
@@ -77,7 +99,9 @@ export default function App() {
     const m=new Date().getHours()*60+new Date().getMinutes();
     return staff.find(s=>{
       const [h,mi]=s.start_time.split(':').map(Number),[eh,em]=s.end_time.split(':').map(Number);
-      return m>=h*60+mi&&m<eh*60+em;
+      const start=h*60+mi, end=eh*60+em;
+      // Support shifts that continue past midnight (for example 20:00–08:00).
+      return start<=end ? m>=start&&m<end : m>=start||m<end;
     })||staff[0];
   })();
 
