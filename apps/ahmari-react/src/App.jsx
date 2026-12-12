@@ -111,6 +111,7 @@ export default function App() {
       <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار.</p>
       {loading&&<p>جارٍ تحميل المنتجات…</p>}
       <input className="product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث عن اسم المنتج…" aria-label="البحث باسم المنتج" />
+      <div className="floating-total" role="status" aria-live="polite"><ShoppingBasket size={20}/><span>الإجمالي</span><strong>{total.toFixed(2)} ريال</strong></div>
       {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
         <div className="grid">{items.map(p=><article key={p.id}>
@@ -147,7 +148,7 @@ export default function App() {
       </section>
       {notice&&<div className="notice">{notice}</div>}
     </main>
-    <div className="floating-total" role="status" aria-live="polite"><ShoppingBasket size={20}/><span>الإجمالي</span><strong>{total.toFixed(2)} ريال</strong></div>
+    
     <footer>خضار تموينات الأحمري · حي المنار</footer>
   </div>;
 }
