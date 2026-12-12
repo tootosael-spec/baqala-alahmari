@@ -14,3 +14,12 @@
 .employee-orders-scroll{max-height:clamp(260px,62vh,680px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 3px 12px;scrollbar-width:thin;}
 .employee-orders-scroll .employee-order:first-of-type{margin-top:0}
 @media(max-width:560px){.employee-orders-scroll{max-height:62vh;}}
+
+.employee-order-groups{display:grid;grid-template-columns:1fr;gap:18px;margin-top:14px;min-width:0}
+.employee-order-group{min-width:0;border:1px solid var(--employee-border,#e5e7eb);border-radius:14px;padding:10px;background:var(--employee-card,#fff)}
+.employee-order-group>h2{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 9px;font-size:16px}
+.employee-order-group>h2 span{display:inline-flex;align-items:center;justify-content:center;min-width:26px;height:26px;padding:0 7px;border-radius:20px;background:#eef2ff;font-size:13px}
+.employee-order-group .employee-orders-scroll{height: min(38vh,360px);min-height:125px;max-height:360px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 4px 10px}
+.employee-order-group .employee-order{margin-top:0;margin-bottom:10px}
+.employee-order-group .employee-order:last-child{margin-bottom:0}
+@media(max-width:560px){.employee-order-group .employee-orders-scroll{height:34vh;min-height:120px;max-height:300px}}
