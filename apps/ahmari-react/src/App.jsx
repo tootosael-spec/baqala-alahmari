@@ -59,6 +59,10 @@ export default function App() {
   const [productSearch,setProductSearch]=useState('');
   const [complaintOpen,setComplaintOpen]=useState(false);
   const [inviteOpen,setInviteOpen]=useState(false);
+  const [referralInfo,setReferralInfo]=useState(null);
+  const [referralLoading,setReferralLoading]=useState(false);
+  const [referralMessage,setReferralMessage]=useState('');
+  const [pendingReferralCode,setPendingReferralCode]=useState('');
   const [complaintText,setComplaintText]=useState('');
   const [complaintNotice,setComplaintNotice]=useState('');
   const [budgetOpen,setBudgetOpen]=useState(false);
@@ -68,6 +72,18 @@ export default function App() {
   const [budgetNotice,setBudgetNotice]=useState('');
   const [budgetProductSearch,setBudgetProductSearch]=useState('');
   const [showWelcome,setShowWelcome]=useState(()=>{try{const saved=readCustomer();return saved?.phone?localStorage.getItem('ahmari_welcome_gift_seen_'+saved.phone)!=='yes':localStorage.getItem('ahmari_welcome_intro_seen_v1')!=='yes';}catch{return true;}});
+
+  useEffect(()=>{
+    try {
+      const fromLink=new URLSearchParams(window.location.search).get('ref');
+      const saved=fromLink||localStorage.getItem('ahmari_pending_referral')||'';
+      if(/^[A-Z0-9]{6,16}$/i.test(saved)){
+        const normalized=saved.toUpperCase();
+        localStorage.setItem('ahmari_pending_referral',normalized);
+        setPendingReferralCode(normalized);
+      }
+    } catch {}
+  },[]);
 
   useEffect(()=>{
     try {
@@ -252,6 +268,36 @@ export default function App() {
     setBudgetOpen(false);setBudgetNotice('');
   }
 
+  async function openInvite(){
+    setInviteOpen(true);
+    setReferralMessage('');
+    setReferralInfo(null);
+    const activePhone=customer?.phone||phone;
+    if(!/^05\\d{8}$/.test(activePhone)){
+      setReferralMessage('أدخل رقم جوالك في بيانات الطلب أولاً حتى نعرض رمز دعوتك الخاص.');
+      return;
+    }
+    setReferralLoading(true);
+    const [{data,error},{data:currentBalance,error:balanceError}]=await Promise.all([
+      supabase.rpc('get_customer_referral_info',{p_phone:activePhone}),
+      supabase.rpc('get_customer_balance',{p_phone:activePhone})
+    ]);
+    setReferralLoading(false);
+    if(error){setReferralMessage('تعذر تحميل رمز الدعوة: '+error.message);return;}
+    const info=Array.isArray(data)?data[0]:data;
+    if(!info?.referral_code){setReferralMessage('تعذر إنشاء رمز الدعوة حالياً. حاول مرة أخرى.');return;}
+    setReferralInfo(info);
+    if(!balanceError)setBalance(Number(currentBalance)||0);
+  }
+
+  function shareReferral(){
+    if(!referralInfo?.referral_code)return;
+    const inviteUrl=new URL(window.location.href);
+    inviteUrl.searchParams.set('ref',referralInfo.referral_code);
+    const message='يسعدني دعوتك إلى متجر تموينات الأحمري للخضار والفواكه الطازجة. افتح الرابط واطلب بسهولة: '+inviteUrl.toString()+'\\n\\nوعند إتمام أول طلب مستلم تُضاف لي مكافأة دعوة بقيمة 3 ريالات.';
+    window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
+  }
+
   function sendComplaint(){
     const message=complaintText.trim();
     if(!message){setComplaintNotice('اكتب تفاصيل الشكوى أولاً.');return;}
@@ -289,6 +335,13 @@ ${message}
     if(balance===null&&Number(redeemAmount)>0)return setNotice('انتظر حتى يكتمل تحميل رصيدك ثم أعد المحاولة');
     const requestedRedeem=Math.min(orderTotal,Math.max(0,Number(redeemAmount)||0));
     if(requestedRedeem>balance)return setNotice('الرصيد المطلوب أكبر من رصيدك المتاح');
+    const pendingCode=localStorage.getItem('ahmari_pending_referral');
+    if(pendingCode){
+      const {error:referralError}=await supabase.rpc('apply_customer_referral',{p_phone:customerPhone,p_code:pendingCode});
+      if(referralError)return setNotice('تعذر تسجيل دعوة صديق قبل الطلب: '+referralError.message+' يمكنك إعادة المحاولة.');
+      localStorage.removeItem('ahmari_pending_referral');
+      setPendingReferralCode('');
+    }
     const {data:o,error:e}=await supabase.from('orders').insert({
       customer_name:customerName,customer_phone:customerPhone,staff_id:employee?.id||null,shift_key:employee?.shift_key||'morning',
       staff_name:employee?.name||null,total:orderTotal,expected_points:0,redeemed_balance:requestedRedeem,status:'new'
@@ -338,7 +391,7 @@ ${message}
       <input className="product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث عن اسم المنتج…" aria-label="البحث باسم المنتج" />
       <button type="button" className="floating-budget" onClick={openBudgetBuilder} aria-label="شكّل سلتك بميزانيتك"><span className="budget-icon">✦</span><span>شكّل سلتك</span></button>
       <button type="button" className="floating-complaint" onClick={()=>{setComplaintNotice('');setComplaintOpen(true);}} aria-label="إرسال شكوى"><span className="complaint-icon">!</span><span>شكوى</span></button>
-      <button type="button" className="floating-invite" onClick={()=>setInviteOpen(true)} aria-label="دعوة صديق"><UserPlus size={22}/><span>دعوة صديق</span></button>
+      <button type="button" className="floating-invite" onClick={openInvite} aria-label="دعوة صديق"><UserPlus size={22}/><span>دعوة صديق</span></button>
       <button type="button" className="floating-cart" onClick={()=>document.getElementById('shopping-cart')?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="الانتقال إلى سلة المشتريات"><ShoppingBasket size={25}/><span className="cart-count">{products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id)).length}</span></button>
       {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat} className={`category-section category-${cat}`}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
@@ -410,10 +463,14 @@ ${message}
         <div className="invite-symbol"><UserPlus size={30}/></div>
         <p className="invite-kicker">شارك الخير مع من تحب</p>
         <h2 id="invite-title">دعوة صديق</h2>
-        <p className="invite-intro">شارك متجر تموينات الأحمري مع أصدقائك ليسهل عليهم طلب الخضار والفواكه الطازجة.</p>
-        <button type="button" className="invite-share" onClick={()=>{const url=window.location.origin+window.location.pathname;const message='جرّب متجر تموينات الأحمري للخضار والفواكه الطازجة، واطلب بسهولة من هنا: '+url;window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');}}>
-          <Phone size={19}/> مشاركة الدعوة عبر واتساب
-        </button>
+        <p className="invite-intro">ادعُ أصدقاءك إلى متجر الأحمري، واكسب 3 ريالات في محفظتك عن كل صديق يُكمل أول طلب ويستلمه.</p>
+        {referralLoading&&<p className="invite-status">جارٍ تجهيز رمز دعوتك…</p>}
+        {referralMessage&&<p className="invite-status invite-status-error" role="alert">{referralMessage}</p>}
+        {referralInfo&&<>
+          <div className="invite-code-card"><small>رمز دعوتك الخاص</small><strong>{referralInfo.referral_code}</strong></div>
+          <div className="invite-stats"><div><b>{Number(referralInfo.successful_referrals)||0}</b><span>إحالات ناجحة</span></div><div><b>{formatRiyals(referralInfo.total_rewards)} ريال</b><span>إجمالي المكافآت</span></div></div>
+          <button type="button" className="invite-share" onClick={shareReferral}><Phone size={19}/> مشاركة رابط الدعوة عبر واتساب</button>
+        </>}
         <button type="button" className="invite-cancel" onClick={()=>setInviteOpen(false)}>إغلاق</button>
       </div>
     </div>}
