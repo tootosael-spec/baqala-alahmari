@@ -138,6 +138,7 @@ export default function EmployeeApp(){
    <div className="employee-stats"><div><b>{orders.filter(o=>o.status==='new').length}</b><span>جديدة</span></div><div><b>{orders.filter(o=>o.status==='confirmed').length}</b><span>قيد التجهيز</span></div><div><b>{orders.filter(o=>o.status==='ready').length}</b><span>جاهزة</span></div><div><b>{done.length}</b><span>مكتملة</span></div></div>
    <section className="employee-stock-section"><div className="employee-stock-heading"><h2>إدارة المنتجات والأسعار</h2><small>اضغط على الصورة لإظهار المنتج أو إخفائه، ويمكنك تعديل سعره مباشرة.</small></div><div className="employee-stock-grid">{products.map(p=><article key={p.id} className={'employee-stock-card '+(p.store_available?'is-available':'is-unavailable')}><button type="button" className="employee-stock-image-button" disabled={productBusy===p.id} onClick={()=>toggleProductAvailability(p)} aria-label={p.store_available?'إخفاء '+p.name:'إظهار '+p.name}><span className="employee-stock-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>🥬</span>}<i>{p.store_available?<Eye size={15}/>:<EyeOff size={15}/>}</i></span></button><b>{p.name}</b><small>{p.store_available?'ظاهر للزبائن':'مخفي من المتجر'}</small><div className="employee-price-edit"><label>السعر الحالي: <strong>{money(p.price)} ريال</strong></label><input type="text" inputMode="numeric" value={priceDrafts[p.id]??String(p.price)} onChange={e=>setPriceDrafts(current=>({...current,[p.id]:e.target.value.replace(/[^0-9]/g,'')}))} aria-label={'السعر الجديد لـ '+p.name} placeholder="السعر بالريال"/><button type="button" disabled={priceBusy===p.id} onClick={()=>saveProductPrice(p)}>{priceBusy===p.id?'جارٍ الحفظ…':'حفظ السعر'}</button></div></article>)}</div>{!products.length&&<div className="employee-empty">لا توجد منتجات مفعّلة حالياً.</div>}</section>
    <input className="employee-product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث داخل الطلبات باسم المنتج…" aria-label="البحث باسم المنتج في الطلبات" />
+   <section className="employee-orders-scroll" aria-label="قائمة الطلبات">
    {!visibleActive.length&&<div className="employee-empty">{productSearch.trim()?'لا توجد طلبات تحتوي على هذا المنتج.':'لا توجد طلبات تحتاج إلى إجراء حالياً.'}</div>}
    {visibleActive.map(o=><article className="employee-order" key={o.id}>
     <div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div>
@@ -151,6 +152,7 @@ export default function EmployeeApp(){
    </article>)}
    <h2 className="employee-completed-title">الطلبات المكتملة</h2>
    {visibleDone.slice(0,30).map(o=><article className="employee-order employee-order-done" key={o.id}><div className="employee-order-top"><b>{o.customer_name}</b><strong>{money(o.total)} ريال</strong></div><span>{o.customer_phone} · {new Date(o.created_at).toLocaleString('ar-SA')}</span><span>{methodText[o.fulfillment_method]||'طريقة الاستلام غير مسجلة'} · مكتمل</span><small>تم تسجيل التسليم {o.delivered_at?new Date(o.delivered_at).toLocaleString('ar-SA'):''}</small></article>)}
+   </section>
   </main>
  </div>;
 }
