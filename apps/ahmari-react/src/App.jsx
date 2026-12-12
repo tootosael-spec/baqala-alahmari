@@ -69,9 +69,9 @@ export default function App() {
     })||staff[0];
   })();
 
-  function closeWelcome(){const activePhone=customer?.phone||phone;try{localStorage.setItem('ahmari_welcome_intro_seen_v1','yes');if(/^05\\d{8}$/.test(activePhone)){localStorage.setItem('ahmari_welcome_gift_seen_'+activePhone,'yes');if(!localStorage.getItem('ahmari_welcome_first_phone'))localStorage.setItem('ahmari_welcome_first_phone',activePhone);}}catch{}setShowWelcome(false);}
+  function closeWelcome(){const activePhone=customer?.phone||phone;try{localStorage.setItem('ahmari_welcome_intro_seen_v1','yes');if(/^05\d{8}$/.test(activePhone)){localStorage.setItem('ahmari_welcome_gift_seen_'+activePhone,'yes');if(!localStorage.getItem('ahmari_welcome_first_phone'))localStorage.setItem('ahmari_welcome_first_phone',activePhone);}}catch{}setShowWelcome(false);}
 
-  useEffect(()=>{if(!/^05\\d{8}$/.test(phone)||showWelcome)return;try{const first=localStorage.getItem('ahmari_welcome_first_phone');const seen=localStorage.getItem('ahmari_welcome_gift_seen_'+phone)==='yes';if(!first){localStorage.setItem('ahmari_welcome_first_phone',phone);localStorage.setItem('ahmari_welcome_gift_seen_'+phone,'yes');}else if(first!==phone&&!seen){setShowWelcome(true);}}catch{}},[phone,showWelcome]);
+  useEffect(()=>{if(!/^05\d{8}$/.test(phone)||showWelcome)return;try{const first=localStorage.getItem('ahmari_welcome_first_phone');const seen=localStorage.getItem('ahmari_welcome_gift_seen_'+phone)==='yes';if(!first){localStorage.setItem('ahmari_welcome_first_phone',phone);localStorage.setItem('ahmari_welcome_gift_seen_'+phone,'yes');}else if(first!==phone&&!seen){setShowWelcome(true);}}catch{}},[phone,showWelcome]);
 
   async function order(){
     if(!customer&&!name.trim())return setNotice('اكتب اسمك أولاً');
