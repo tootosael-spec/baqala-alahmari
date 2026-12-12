@@ -279,3 +279,27 @@ h1,main>p,footer{color:#17251c}
 .invite-stats>div{display:flex;flex-direction:column;gap:4px;padding:11px 7px;border:1px solid #e0eaf7;border-radius:12px;background:#fff}
 .invite-stats b{color:#1766b3;font-size:17px}
 .invite-stats span{color:#65758a;font-size:11px}
+
+/* نافذة تعريف الأزرار العائمة للزائر لأول مرة */
+.floating-guide-overlay{position:fixed;inset:0;z-index:6000;display:flex;align-items:center;justify-content:center;padding:12px;background:rgba(8,22,15,.76);backdrop-filter:blur(6px);animation:welcomeFade .25s ease both}
+.floating-guide-modal{position:relative;width:min(100%,440px);max-height:calc(100dvh - 24px);overflow:auto;box-sizing:border-box;padding:22px 17px 16px;border:1px solid #dce9dc;border-radius:23px;background:linear-gradient(155deg,#fff 0%,#f8fcf7 100%);color:#203328;box-shadow:0 20px 65px #0008;text-align:right;animation:welcomePop .35s ease both}
+.floating-guide-close{position:absolute;top:10px;left:11px;width:34px;height:34px;border:1px solid #e1e9e1;border-radius:50%;background:#fff;color:#526458;font-size:24px;line-height:1;cursor:pointer}
+.floating-guide-mark{width:48px;height:48px;margin:0 auto 5px;display:grid;place-items:center;border-radius:16px;background:#eaf5e9;font-size:25px}
+.floating-guide-kicker{text-align:center;margin:4px 0;color:#478052;font-size:11px;font-weight:900}
+.floating-guide-modal h2{text-align:center;margin:4px 0 6px;color:#174d2d;font-size:20px;line-height:1.5}
+.floating-guide-intro{text-align:center;margin:0 auto 13px;color:#68746b;font-size:11px;line-height:1.8}
+.floating-guide-list{display:grid;gap:8px}
+.floating-guide-item{display:grid;grid-template-columns:43px minmax(0,1fr);align-items:start;gap:9px;padding:10px;border:1px solid #e5ece3;border-radius:13px;background:#fff}
+.floating-guide-item .guide-icon{width:40px;height:40px;display:grid;place-items:center;border-radius:12px;background:#f1f5ef;font-size:21px}
+.floating-guide-item b{display:block;margin:1px 0 3px;color:#244c30;font-size:13px}
+.floating-guide-item p{margin:0;color:#5e6b61;font-size:10.5px;line-height:1.75}
+.floating-guide-item.guide-invite .guide-icon{background:#eaf2ff}
+.floating-guide-item.guide-invite b{color:#1768b5}
+.floating-guide-item.guide-budget .guide-icon{background:#fff6d7}
+.floating-guide-item.guide-budget b{color:#8a6900}
+.floating-guide-item.guide-complaint .guide-icon{background:#fff0ed}
+.floating-guide-item.guide-complaint b{color:#b13b32}
+.floating-guide-start{width:100%;margin-top:12px;padding:12px;border:0;border-radius:12px;background:linear-gradient(100deg,#176b3a,#23894d);color:#fff;font:inherit;font-size:14px;font-weight:900;box-shadow:0 5px 14px #176b3a30;cursor:pointer}
+.floating-guide-note{display:block;margin-top:8px;text-align:center;color:#8a958b;font-size:9px}
+@media(max-height:690px){.floating-guide-modal{padding:16px 13px 12px}.floating-guide-list{gap:6px}.floating-guide-item{padding:7px}.floating-guide-item .guide-icon{width:35px;height:35px}.floating-guide-item p{font-size:10px}.floating-guide-modal h2{font-size:18px}}
+@media(prefers-reduced-motion:reduce){.floating-guide-overlay,.floating-guide-modal{animation:none}}
