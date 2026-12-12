@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ahmari-pwa-v1';
+const CACHE_NAME = 'ahmari-pwa-v2';
 const APP_SHELL = ['/', '/employee', '/index.html'];
 
 self.addEventListener('install', event => {
