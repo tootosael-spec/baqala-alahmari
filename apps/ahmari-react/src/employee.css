@@ -10,3 +10,7 @@
 .employee-price-edit input{width:100%;min-width:0;box-sizing:border-box;padding:10px;border:1px solid #cbd2cb;border-radius:9px;background:#fff;color:#111;font:inherit;text-align:center}
 .employee-price-edit button{width:100%;border:0;border-radius:9px;background:#185f9b;color:#fff;padding:10px;font:inherit;font-size:13px;font-weight:bold;cursor:pointer}
 .employee-price-edit button:disabled{opacity:.55}
+
+.employee-orders-scroll{max-height:clamp(260px,62vh,680px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding:2px 3px 12px;scrollbar-width:thin;}
+.employee-orders-scroll .employee-order:first-of-type{margin-top:0}
+@media(max-width:560px){.employee-orders-scroll{max-height:62vh;}}
