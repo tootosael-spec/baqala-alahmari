@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { supabase, supabaseReady } from './supabase';
-import { LogOut, RefreshCw, CheckCircle, PackageCheck, Truck, Store, Clock3 } from 'lucide-react';
+import { LogOut, RefreshCw, CheckCircle, PackageCheck, Truck, Store, Eye, EyeOff } from 'lucide-react';
 import './employee.css';
 
 const money=n=>Math.round(Number(n)||0).toLocaleString('ar-SA',{maximumFractionDigits:0});
@@ -20,6 +20,8 @@ export default function EmployeeApp(){
  const [loading,setLoading]=useState(true);
  const [busy,setBusy]=useState('');
  const [productSearch,setProductSearch]=useState('');
+ const [products,setProducts]=useState([]);
+ const [productBusy,setProductBusy]=useState('');
 
  useEffect(()=>{let live=true;(async()=>{
   if(!supabaseReady){setMessage('الاتصال بقاعدة البيانات غير جاهز.');setLoading(false);return;}
@@ -42,7 +44,7 @@ export default function EmployeeApp(){
   try {
    const {data,error}=await Promise.race([request,timeout]);
    if(error||!data){setSession(null);setStaff(null);setMessage('هذا الحساب غير مفعّل من الإدارة أو أن الموظف موقوف. راجع المدير.');return;}
-   setSession(s);setStaff(data);await loadOrders(data);
+   setSession(s);setStaff(data);await Promise.all([loadOrders(data),loadProducts()]);
   } catch(error) {setMessage(error?.message||'تعذر التحقق من حساب الموظف.');}
   finally {clearTimeout(timeoutId);setLoading(false);}
  }
@@ -54,7 +56,22 @@ export default function EmployeeApp(){
  }
  async function logout(){await supabase.auth.signOut();setSession(null);setStaff(null);setOrders([]);setPassword('');}
 
- useEffect(()=>{if(!staff)return;const timer=window.setInterval(()=>loadOrders(staff),15000);return()=>window.clearInterval(timer);},[staff]);
+ useEffect(()=>{if(!staff)return;const timer=window.setInterval(()=>{loadOrders(staff);loadProducts();},10000);return()=>window.clearInterval(timer);},[staff]);
+
+ async function loadProducts(){
+  const {data,error}=await supabase.from('products').select('id,name,category,price,image_url,active,store_available').eq('active',true).order('name');
+  if(error){setMessage('تعذر تحميل المنتجات: '+error.message);return;}
+  setProducts(data||[]);
+ }
+ async function toggleProductAvailability(product){
+  const next=!product.store_available;
+  setProductBusy(product.id);setMessage('');
+  const {data,error}=await supabase.rpc('set_product_store_availability',{p_product_id:product.id,p_available:next});
+  setProductBusy('');
+  if(error){setMessage('تعذر تحديث ظهور المنتج: '+error.message);return;}
+  setProducts(current=>current.map(p=>p.id===product.id?{...p,store_available:!!data}:p));
+  setMessage(next?'تم إظهار '+product.name+' للزبائن.':'تم إخفاء '+product.name+' من المتجر.');
+ }
 
  async function loadOrders(person=staff){
   if(!person)return;
@@ -99,6 +116,7 @@ export default function EmployeeApp(){
    <div className="employee-toolbar"><div><h2>طلبات ورديتك</h2><small>الطلبات الجديدة المخصصة لك فقط</small></div><button className="employee-refresh" onClick={()=>loadOrders()}><RefreshCw size={16}/> تحديث</button></div>
    {message&&<div className="employee-message">{message}</div>}
    <div className="employee-stats"><div><b>{orders.filter(o=>o.status==='new').length}</b><span>جديدة</span></div><div><b>{orders.filter(o=>o.status==='confirmed').length}</b><span>قيد التجهيز</span></div><div><b>{orders.filter(o=>o.status==='ready').length}</b><span>جاهزة</span></div><div><b>{done.length}</b><span>مكتملة</span></div></div>
+   <section className="employee-stock-section"><div className="employee-stock-heading"><h2>توفر المنتجات في المتجر</h2><small>اضغط على صورة المنتج لتغيير ظهوره للزبائن</small></div><div className="employee-stock-grid">{products.map(p=><button type="button" key={p.id} className={'employee-stock-card '+(p.store_available?'is-available':'is-unavailable')} disabled={productBusy===p.id} onClick={()=>toggleProductAvailability(p)}><span className="employee-stock-image">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>🥬</span>}<i>{p.store_available?<Eye size={15}/>:<EyeOff size={15}/>}</i></span><b>{p.name}</b><small>{p.store_available?'ظاهر للزبائن':'مخفي من المتجر'}</small></button>)}</div>{!products.length&&<div className="employee-empty">لا توجد منتجات مفعّلة حالياً.</div>}</section>
    <input className="employee-product-search" type="search" value={productSearch} onChange={e=>setProductSearch(e.target.value)} placeholder="ابحث داخل الطلبات باسم المنتج…" aria-label="البحث باسم المنتج في الطلبات" />
    {!visibleActive.length&&<div className="employee-empty">{productSearch.trim()?'لا توجد طلبات تحتوي على هذا المنتج.':'لا توجد طلبات تحتاج إلى إجراء حالياً.'}</div>}
    {visibleActive.map(o=><article className="employee-order" key={o.id}>
