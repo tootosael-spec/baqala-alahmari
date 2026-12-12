@@ -188,3 +188,18 @@ h1,main>p,footer{color:#17251c}
 .category-veg>h2{color:#17251c}
 .category-fruit{background:#c62828;color:#fff}
 .category-fruit>h2{color:#fff}
+
+
+/* عرض أوضح لبطاقات المنتجات مع إبقاء أبعاد البطاقة */
+.grid article{height:330px;min-height:330px;max-height:330px;padding:12px;gap:10px;justify-content:flex-start;cursor:pointer;transition:transform .16s,box-shadow .16s}
+.grid article:active{transform:scale(.98);box-shadow:0 4px 14px #123b2a24}
+.grid article .pic{flex:0 0 220px;height:220px;min-height:220px;padding:4px;background:#fff;border-radius:12px}
+.grid article .pic img{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain;object-position:center}
+.grid article>b{display:block;width:100%;min-height:0;margin-top:2px;color:#17251c;font-size:15px;font-weight:800;line-height:1.5;overflow-wrap:anywhere}
+.grid article>span{display:block;width:100%;margin-top:auto;padding:8px 6px;border-radius:10px;background:#edf7eb;color:#14572d;font-size:13px;font-weight:800;line-height:1.4}
+@media(max-width:480px){
+ .grid article{height:300px;min-height:300px;max-height:300px;padding:9px;gap:8px}
+ .grid article .pic{flex-basis:190px;height:190px;min-height:190px}
+ .grid article>b{font-size:14px}
+ .grid article>span{font-size:12px;padding:7px 4px}
+}
