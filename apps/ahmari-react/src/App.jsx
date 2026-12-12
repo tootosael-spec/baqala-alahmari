@@ -273,7 +273,7 @@ export default function App() {
     setReferralMessage('');
     setReferralInfo(null);
     const activePhone=customer?.phone||phone;
-    if(!/^05\\d{8}$/.test(activePhone)){
+    if(!/^05\d{8}$/.test(activePhone)){
       setReferralMessage('أدخل رقم جوالك في بيانات الطلب أولاً حتى نعرض رمز دعوتك الخاص.');
       return;
     }
@@ -294,7 +294,7 @@ export default function App() {
     if(!referralInfo?.referral_code)return;
     const inviteUrl=new URL(window.location.href);
     inviteUrl.searchParams.set('ref',referralInfo.referral_code);
-    const message='يسعدني دعوتك إلى متجر تموينات الأحمري للخضار والفواكه الطازجة. افتح الرابط واطلب بسهولة: '+inviteUrl.toString()+'\\n\\nوعند إتمام أول طلب مستلم تُضاف لي مكافأة دعوة بقيمة 3 ريالات.';
+    const message='يسعدني دعوتك إلى متجر تموينات الأحمري للخضار والفواكه الطازجة. افتح الرابط واطلب بسهولة: '+inviteUrl.toString()+'\n\nوعند إتمام أول طلب مستلم تُضاف لي مكافأة دعوة بقيمة 3 ريالات.';
     window.open('https://wa.me/?text='+encodeURIComponent(message),'_blank','noopener,noreferrer');
   }
 
