@@ -82,21 +82,17 @@ export default function App() {
     if(!employee?.phone){setComplaintNotice('لا يوجد رقم واتساب للموظف حالياً، يرجى المحاولة لاحقاً.');return;}
     const customerName=customer?.name||name.trim()||'عميل المتجر';
     const customerPhone=customer?.phone||phone||'غير مسجل';
-    const text=`السلام عليكم ورحمة الله وبركاته
+    const text=`السلام عليكم ورحمة الله وبركاته،
 
-شكوى جديدة - متجر تموينات الأحمري
+أنا العميل: ${customerName}
+رقم جوالي: ${customerPhone}
 
-بيانات العميل:
-الاسم: ${customerName}
-رقم الجوال: ${customerPhone}
-
-تفاصيل الشكوى:
+أود تقديم الشكوى التالية:
 ${message}
 
-نأمل مراجعة الشكوى والاهتمام بها والتواصل مع العميل لمعالجة الملاحظة.
+أرجو منكم مراجعة الشكوى ومعالجة الملاحظة.
 
-شاكرين لكم تعاونكم.
-إدارة تموينات الأحمري`;
+وشكراً لكم.`;
     window.open('https://wa.me/'+employee.phone+'?text='+encodeURIComponent(text),'_blank');
     setComplaintOpen(false);setComplaintText('');setComplaintNotice('');
   }
