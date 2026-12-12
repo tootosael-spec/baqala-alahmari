@@ -102,7 +102,7 @@ export default function App() {
     let productTimer;
     (async()=>{
       try {
-        const request=supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).order('name');
+        const request=supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).eq('store_available',true).order('name');
         const timeout=new Promise((_,reject)=>{
           productTimer=setTimeout(()=>reject(new Error('تأخر تحميل المنتجات. تحقق من الإنترنت ثم أعد المحاولة.')),20000);
         });
@@ -136,6 +136,15 @@ export default function App() {
     })();
 
     return()=>{live=false;clearTimeout(productTimer);clearTimeout(staffTimer);};
+  },[]);
+
+  useEffect(()=>{
+    if(!supabaseReady)return;
+    const timer=window.setInterval(async()=>{
+      const {data,error}=await supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).eq('store_available',true).order('name');
+      if(!error)setProducts(data||[]);
+    },5000);
+    return()=>window.clearInterval(timer);
   },[]);
 
   const walletPhone=customer?.phone||phone;
