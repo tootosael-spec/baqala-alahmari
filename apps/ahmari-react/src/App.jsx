@@ -27,6 +27,7 @@ export default function App() {
   const [notice,setNotice]=useState('');
   const [loading,setLoading]=useState(true);
   const [productSearch,setProductSearch]=useState('');
+  const [showWelcome,setShowWelcome]=useState(()=>{try{return localStorage.getItem('ahmari_welcome_gift_seen_v1')!=='yes';}catch{return true;}});
 
   useEffect(()=>{
     let live=true;
@@ -67,6 +68,8 @@ export default function App() {
       return m>=h*60+mi&&m<eh*60+em;
     })||staff[0];
   })();
+
+  function closeWelcome(){try{localStorage.setItem('ahmari_welcome_gift_seen_v1','yes');}catch{}setShowWelcome(false);}
 
   async function order(){
     if(!customer&&!name.trim())return setNotice('اكتب اسمك أولاً');
@@ -170,6 +173,24 @@ export default function App() {
       {notice&&<div className="notice">{notice}</div>}
     </main>
     
+    {showWelcome&&<div className="welcome-overlay" role="dialog" aria-modal="true" aria-labelledby="welcome-title">
+      <div className="welcome-modal">
+        <div className="welcome-confetti" aria-hidden="true">✨ 🎉 ✨</div>
+        <div className="welcome-gift" aria-hidden="true">🎁</div>
+        <p className="welcome-kicker">هدية ترحيبية من تموينات الأحمري</p>
+        <h2 id="welcome-title">مفاجأة! رصيدك الافتتاحي وصل</h2>
+        <div className="welcome-amount">5 <small>ريال</small></div>
+        <p className="welcome-description">أهديناك 5 ريالات رصيداً في محفظتك لتبدأ التسوق معنا.</p>
+        <div className="welcome-how">
+          <b>كيف تستفيد من متجرك؟</b>
+          <p>١. اختر المنتجات وحدد العدد أو المبلغ الذي يناسبك.</p>
+          <p>٢. اكسب مكافأة 5٪ من مشترياتك بعد تأكيد استلام الطلب.</p>
+          <p>٣. استخدم رصيدك في أي طلب قادم، ويُخصم من إجمالي الفاتورة.</p>
+        </div>
+        <button type="button" className="welcome-start" onClick={closeWelcome}>ابدأ التسوق واستمتع بهديتك</button>
+        <small className="welcome-once">هذه المفاجأة تظهر لك مرة واحدة فقط.</small>
+      </div>
+    </div>}
     <footer>خضار تموينات الأحمري · حي المنار</footer>
   </div>;
 }
