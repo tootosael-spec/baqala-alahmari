@@ -104,8 +104,8 @@ export default function App() {
   }
 
   return <div className="page" dir="rtl">
-    <div className="store-banner"><img src="https://i.postimg.cc/MGQDy5r7/IMG-20261212-WA2733.jpg" alt="بانر تموينات الأحمري" /></div>
     <header><div className="brand"><Leaf/> خضار تموينات الأحمري</div><p>حي المنار · طازج يومياً</p></header>
+    <div className="store-banner"><img src="https://i.postimg.cc/MGQDy5r7/IMG-20261212-WA2733.jpg" alt="بانر تموينات الأحمري" /></div>
     <main>
       <h1><ShoppingBasket/> اطلب من الأحمري</h1>
       <p>اختر العدد للأصناف التي تباع بالحبة، أو حدد المبلغ الذي ترغب به للأصناف التي تباع بالوزن. الأسعار.</p>
