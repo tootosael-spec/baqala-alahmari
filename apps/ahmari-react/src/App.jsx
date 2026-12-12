@@ -6,7 +6,7 @@ function formatRiyals(value) { return Math.round(Number(value)||0).toLocaleStrin
 
 function isAllowedPurchaseAmount(value) {
   const amount=String(value??'').trim();
-  return /^(?:\d+|\d+\.(?:00|25|50|75))$/.test(amount);
+  return /^\d+$/.test(amount);
 }
 
 function isAllowedQuarterAmount(value) {
