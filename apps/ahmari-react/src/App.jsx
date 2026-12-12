@@ -36,15 +36,24 @@ export default function App() {
     let live=true;
     (async()=>{
       if(!supabaseReady){setNotice('تعذر الاتصال بالخدمة حالياً. حاول مرة أخرى لاحقاً.');setLoading(false);return;}
-      const [p,s]=await Promise.all([
-        supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).order('name'),
-        supabase.from('staff').select('id,name,phone,shift_key,start_time,end_time').eq('active',true)
-      ]);
-      if(!live)return;
-      if(p.error)setNotice('تعذر تحميل المنتجات: '+p.error.message);
-      else setProducts(p.data||[]);
-      if(!s.error)setStaff(s.data||[]);
-      setLoading(false);
+      let timeoutId;
+      try {
+        const requests=Promise.all([
+          supabase.from('products').select('id,name,category,price,image_url,sale_type').eq('active',true).order('name'),
+          supabase.from('staff').select('id,name,phone,shift_key,start_time,end_time').eq('active',true)
+        ]);
+        const timeout=new Promise((_,reject)=>{timeoutId=setTimeout(()=>reject(new Error('تأخر الاتصال بقاعدة البيانات. تحقق من الإنترنت ثم أعد تحميل الصفحة.')),12000);});
+        const [p,s]=await Promise.race([requests,timeout]);
+        if(!live)return;
+        if(p.error)setNotice('تعذر تحميل المنتجات: '+p.error.message);
+        else setProducts(p.data||[]);
+        if(!s.error)setStaff(s.data||[]);
+      } catch(error) {
+        if(live)setNotice(error?.message||'تعذر تحميل بيانات المتجر. حاول تحديث الصفحة.');
+      } finally {
+        clearTimeout(timeoutId);
+        if(live)setLoading(false);
+      }
     })();
     return()=>{live=false;};
   },[]);
