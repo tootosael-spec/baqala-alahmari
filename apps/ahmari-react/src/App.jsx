@@ -38,6 +38,7 @@ export default function App() {
   const [name,setName]=useState(()=>readCustomer()?.name||'');
   const [phone,setPhone]=useState(()=>readCustomer()?.phone||'');
   const [notice,setNotice]=useState('');
+  const [cartToast,setCartToast]=useState(null);
   const [loading,setLoading]=useState(true);
   const [productSearch,setProductSearch]=useState('');
   const [complaintOpen,setComplaintOpen]=useState(false);
@@ -133,6 +134,25 @@ export default function App() {
     })||staff[0];
   })();
 
+  function addProductToCart(p){
+    if(p.sale_type==='piece'){
+      const next=Math.min(999,(Number(pieces[p.id])||0)+1);
+      setPieces(q=>({...q,[p.id]:next}));
+      setCartToast({name:p.name,quantity:next,unit:next===1?'حبة':'حبات'});
+    }else{
+      const next=Math.min(999,(Number(weights[p.id])||0)+1);
+      setWeights(q=>({...q,[p.id]:next}));
+      setAmounts(q=>({...q,[p.id]:''}));
+      setCartToast({name:p.name,quantity:next,unit:'كيلو'});
+    }
+  }
+
+  useEffect(()=>{
+    if(!cartToast)return;
+    const timer=setTimeout(()=>setCartToast(null),2400);
+    return()=>clearTimeout(timer);
+  },[cartToast]);
+
   function closeWelcome(){const activePhone=customer?.phone||phone;try{localStorage.setItem('ahmari_welcome_intro_seen_v1','yes');if(/^05\d{8}$/.test(activePhone)){localStorage.setItem('ahmari_welcome_gift_seen_'+activePhone,'yes');if(!localStorage.getItem('ahmari_welcome_first_phone'))localStorage.setItem('ahmari_welcome_first_phone',activePhone);}}catch{}setShowWelcome(false);}
 
   useEffect(()=>{if(!/^05\d{8}$/.test(phone)||showWelcome)return;try{const first=localStorage.getItem('ahmari_welcome_first_phone');const seen=localStorage.getItem('ahmari_welcome_gift_seen_'+phone)==='yes';if(!first){localStorage.setItem('ahmari_welcome_first_phone',phone);localStorage.setItem('ahmari_welcome_gift_seen_'+phone,'yes');}else if(first!==phone&&!seen){setShowWelcome(true);}}catch{}},[phone,showWelcome]);
@@ -210,6 +230,10 @@ ${message}
   }
 
   return <div className="page" dir="rtl">
+    {cartToast&&<div className="cart-toast" role="status" aria-live="polite">
+      <span className="cart-toast-title">تم تحديث سلة مشترياتك</span>
+      <span className="cart-toast-message">{cartToast.name} · {cartToast.quantity} {cartToast.unit}</span>
+    </div>}
     <header><div className="brand"><Leaf/> خضار تموينات الأحمري</div><p>حي المنار · طازج يومياً</p></header>
     <div className="store-banner"><img src="https://i.postimg.cc/MGQDy5r7/IMG-20261212-WA2733.jpg" alt="بانر تموينات الأحمري" /></div>
     <main>
@@ -221,7 +245,7 @@ ${message}
       <button type="button" className="floating-cart" onClick={()=>document.getElementById('shopping-cart')?.scrollIntoView({behavior:'smooth',block:'start'})} aria-label="الانتقال إلى سلة المشتريات"><ShoppingBasket size={25}/><span className="cart-count">{products.filter(p=>Object.prototype.hasOwnProperty.call(p.sale_type==='piece'?pieces:amounts,p.id)).length}</span></button>
       {(()=>{const q=productSearch.trim().toLocaleLowerCase('ar');const filtered=products.filter(p=>p.name.toLocaleLowerCase('ar').includes(q));return <>{['dates','leafy','veg','fruit'].map(cat=>{const items=filtered.filter(p=>p.category===cat);return items.length?<section key={cat} className={`category-section category-${cat}`}>
         <h2>{{dates:'التمور',leafy:'الورقيات',veg:'الخضار',fruit:'الفواكه'}[cat]}</h2>
-        <div className="grid">{items.map(p=><article key={p.id} role="button" tabIndex={0} aria-label={`إضافة ${p.name} إلى السلة`} onClick={e=>{if(e.target.closest("button,input"))return;if(p.sale_type==="piece"){setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));}else{setWeights(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));setAmounts(q=>({...q,[p.id]:''}));}}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();if(p.sale_type==="piece"){setPieces(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));}else{setWeights(q=>({...q,[p.id]:Math.min(999,(Number(q[p.id])||0)+1)}));setAmounts(q=>({...q,[p.id]:''}));}}}}>
+        <div className="grid">{items.map(p=><article key={p.id} role="button" tabIndex={0} aria-label={`إضافة ${p.name} إلى السلة`} onClick={e=>{if(e.target.closest("button,input"))return;addProductToCart(p);}} onKeyDown={e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();addProductToCart(p);}}}>
           <div className="pic">{p.image_url?<img src={p.image_url} alt={p.name}/>:<span>{{dates:'🌴',leafy:'🥬',veg:'🥕',fruit:'🍎'}[p.category]||'🥬'}</span>}</div>
           <b>{p.name}</b>
           <span>السعر: {Number(p.price).toFixed(2)} ريال {p.sale_type==='piece'?'للحبة':'للكيلو'}</span>
